@@ -1,18 +1,19 @@
 # STAR-MCP v1.2.0 — Bridge V8 실제 STAR 종단 시험 계획
 
-- 작성일: 2026-12-01 (2026-12-02 개정: D-V8-05 해소, 보존 증빙 B-6~B-8 합격 및 B-9 잔여 조건 반영)
+- 작성일: 2026-12-01 (2026-12-02 개정: D-V8-05 해소, 보존 증빙 B-6~B-8 합격 및 B-9 잔여 조건 반영. 2026-12-02 후속: B-9 PASS, 단계 B 완료, WP11 완료)
 - 상태
   - **단계 A(E2E-0~E2E-5) 합격**: [V8 실제 연결 보고서](./STAR_MCP_v120_V8_Live_Connection_Report.md)
     - GUI 트리 표본 5건 대조와 실제 Copilot 채팅 경유 연결·ping은 이번 B-0에서 확인했습니다.
-  - **단계 B의 B-6~B-8은 보존 증빙으로 합격, 전체 완료는 B-9 때문에 보류**: B-0~B-5 재실행 없음. D-V8-05 수정 후 실제 MCP harness의 전체 Pagination·결합·Lifecycle 확인. 수정된 출력 Tool의 실제 Copilot 사용은 미수행. [수정 보고서](./STAR_MCP_v120_D_V8_05_Fix_Report.md), [단계 B 보고서](./STAR_MCP_v120_V8_StageB_EndToEnd_Report.md)
+  - **단계 B(B-0~B-9) 완료**: B-6~B-8은 보존 증빙으로 합격했습니다. B-9 시험 STAR 종료는 읽기 전용 재확인으로 PASS입니다([단계 B 보고서 §13](./STAR_MCP_v120_V8_StageB_EndToEnd_Report.md), [WP11 최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md)). B-0~B-5 재실행은 없습니다. 수정된 출력 Tool의 실제 Copilot 사용은 미수행입니다(필수 기준 아님). [수정 보고서](./STAR_MCP_v120_D_V8_05_Fix_Report.md)
+  - 이전 상태(이력): "단계 B의 B-6~B-8은 보존 증빙으로 합격, 전체 완료는 B-9 때문에 보류".
 - 이 계획은 두 단계로 나눕니다.
 
 | 단계 | 범위 | 착수 조건 |
 |---|---|---|
 | A. V8 연결 및 읽기 전용 조회 | E2E-0~E2E-5: GUI 시작, V8 초기화, Root property 수신, Heartbeat·Session, Simulation 조회, Region·Boundary Pagination | 실제 JAR 외부 컴파일 성공(충족). 실행·stop 옵션 비활성, 빈 시험 Root, 운영 Root와 분리, 다른 실행 허용 Server가 시험 Root를 쓰지 않음, 폐기 가능한 사본 사용·저장 금지, 사용자 승인(충족). **D-WP2-02와 독립** |
-| B. Macro 실행 종단 | E2E-6~E2E-11: 승인, Permit 생성·소비, Macro 실행, Receipt, Lifecycle, Pagination | 현재 실행 안전성 gate 충족. D-V8-01~03 및 D-V8-05 해소, 최신 회귀 314/314 OK/0. 사용자 착수·최소 수정 승인 획득. 보존 기록으로 B-6~B-8 확인, 새 실행 승인 범위 없음. B-9 STAR 종료 확인은 여전히 미완료 |
+| B. Macro 실행 종단 | E2E-6~E2E-11: 승인, Permit 생성·소비, Macro 실행, Receipt, Lifecycle, Pagination | 현재 실행 안전성 gate 충족. D-V8-01~03 및 D-V8-05 해소, 최신 회귀 314/314 OK/0. 사용자 착수·최소 수정 승인 획득. 보존 기록으로 B-6~B-8 확인, 새 실행 승인 범위 없음. ~~B-9 STAR 종료 확인은 여전히 미완료~~ → **B-9 PASS(2026-12-02 후속), 단계 B 완료** |
 
-- 단계 B 현재 조건(2026-12-02): B-3의 현재 안전성 gate는 충족, 늦은 Yes 실제 Client와 최초 WP2 원인은 별도 미검증/미확정. D-V8-05 수정은 승인·완료했고 보존 증빙으로 조회 계약을 충족했습니다. **남은 필수 종료 조건은 B-9이며 B-0~B-5 반복은 필요하지 않습니다.**
+- 단계 B 현재 조건(2026-12-02 후속): **완료**. 이전 문구(이력): "B-3의 현재 안전성 gate는 충족, 늦은 Yes 실제 Client와 최초 WP2 원인은 별도 미검증/미확정. D-V8-05 수정은 승인·완료했고 보존 증빙으로 조회 계약을 충족했습니다. 남은 필수 종료 조건은 B-9이며 B-0~B-5 반복은 필요하지 않습니다." 늦은 Yes 실제 Client와 최초 WP2 원인은 계속 미검증·미확정입니다.
 
 - 단계 A가 D-WP2-02와 독립인 근거
   - 실행 옵션이 없으면 승인 Tool이 노출되지 않고, 호출해도 거부됩니다.
@@ -262,6 +263,12 @@ mcpPrint("SUMMARY|regions=" + r + "|boundaries=" + b);
   - B-7은 존재하는 필드만 결합 검증, B-8은 실제 star_get_macro_execution의 5축 APPROVED/CONSUMED/COMPLETED/COMPLETE/NOT_VERIFIED 확인. 새 실행이나 독립 모델 검증은 없습니다.
   - B-9: 시험 MCP 및 검증 MCP 종료·실행 설정 원복 완료. 사용자가 시험 창 정상 종료를 보고했지만 동일 시험 프로세스 4개와 Heartbeat 갱신이 남아 STAR 종료 확인은 미완료입니다. 2026-12-02 09:27 재확인도 같았습니다. 운영 창과 시험 창의 제목이 같으므로, B-9 재수행 시 시험 창을 PID(시험 userdir 명령줄)로 먼저 식별해야 합니다.
   - 완료 기준은 바꾸지 않습니다. B-9 충족 전 WP11 전체 완료와 WP12/WP9 착수는 보류합니다.
+- **B-9 최종 확인(2026-12-02 후속, 위 기록은 보존)**
+  - 읽기 전용 재확인에서 과거 시험 Client·Server PID 체인이 모두 사라졌습니다. 시험 userdir·시험 Root·개발 Runtime 명령줄 프로세스도 0입니다.
+  - 시험 Heartbeat mtime은 10:55:15에 고정됐습니다(13:14 40초 3회, 13:46 30초 2회). 내용은 stale `RUNNING`입니다.
+  - 남은 STAR는 PID·명령줄·시작 시각으로 구분한 운영 체인뿐이며 운영 Heartbeat는 정상 갱신 중입니다.
+  - 시험 Root 미처리 Request·미소비 Permit 0입니다. 운영 SHA-256 4종과 운영 기록 계수는 불변입니다.
+  - **B-9 PASS → 단계 B 완료 → WP11 완료.** 완료 기준은 변경하지 않았습니다. WP12 착수 조건을 충족했습니다.
 - 외부 컴파일 확인(2026-12-01): B-2·B-3·B-4·B-5 본문 4종을 Runtime의 `prepare`·`validate` 경로로 컴파일했습니다.
   - 조건: 임시 Root, WP3 Auto Classpath(설치 JAR 148개, stub 0, 누락 0), JDK 25.0.1
   - 결과: 모두 `compile_status=PASSED`

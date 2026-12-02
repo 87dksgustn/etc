@@ -1,10 +1,10 @@
 # STAR-MCP v1.2.0 — V8 실제 Macro 종단 시험 단계 B 중간 보고서
 
 - 작성일: 2026-12-01~2026-12-02
-- 개정: 2026-12-02 D-V8-05 수정 및 보존된 실제 실행의 MCP 재검증 반영.
-- 상태: **D-V8-05 해소, B-6~B-8 보존 증빙으로 합격**. B-0~B-5 재실행·재승인 없음. B-9는 MCP 중지·설정 원복 완료, STAR 종료는 여전히 미확인. [수정 보고서](./STAR_MCP_v120_D_V8_05_Fix_Report.md)
+- 개정: 2026-12-02 D-V8-05 수정 및 보존된 실제 실행의 MCP 재검증 반영. 2026-12-02 후속: B-9 STAR 종료 확인 PASS 및 WP11 완료(§13).
+- 상태: **D-V8-05 해소, B-6~B-8 보존 증빙으로 합격, B-9 PASS(§13)**. B-0~B-5 재실행·재승인 없음. [수정 보고서](./STAR_MCP_v120_D_V8_05_Fix_Report.md), [WP11 최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md)
 - 실제 Macro 승인 요청: 누적 6회(Timeout 2, 거부 2, Yes 승인 2). 실행 Request·Operation·소비 Permit은 각각 2건.
-- WP11 최종 완료: **보류(B-9 종료 확인)**. 수정 후 실제 MCP 전체 Pagination은 합격이며 최초 B-6 실패는 과거 기록으로 보존. 수정된 Tool의 실제 Copilot 경유 사용은 미수행.
+- WP11 최종 완료: **완료(§13)**. ~~보류(B-9 종료 확인)~~는 개정 18 당시 상태. 수정 후 실제 MCP 전체 Pagination은 합격이며 최초 B-6 실패는 과거 기록으로 보존. 수정된 Tool의 실제 Copilot 경유 사용은 미수행.
 - 원시 로그, 모델명, Simulation 파일, Permit 및 식별자 원문은 공개 Git에 포함하지 않음.
 
 ## 1. 사전 확인
@@ -54,7 +54,7 @@
 | B-6 | 수정 후 PASS(MCP harness) | 최초 381행 SOURCE_CORRUPT는 아래 과거 기록. D-V8-05 수정 후 보존 B-4/B-5를 실행 비활성 사본 Root에서 limit 200/50으로 전체 조회. JSON 원문 보존, 원문과 연결 결과 일치. Copilot 경유 재조회는 미수행 |
 | B-7 | 수정 후 PASS(보존 기록) | B-6 통과 후 실제 존재하는 식별자·Source/Receipt/output SHA·행·bytes·원래 Session Root 증거 대조. 신규 실행 없음 |
 | B-8 | 수정 후 PASS(실제 MCP) | 실제 star_get_macro_execution 응답에서 APPROVED/CONSUMED/COMPLETED/COMPLETE/NOT_VERIFIED 확인 |
-| B-9 | 부분 완료 | 시험 MCP 중지·프로세스 0, 설정 단계 A backup과 SHA-256 일치, 운영 해시·실행 기록 개수 불변. 사용자는 시험 GUI를 닫았으나 Heartbeat 갱신·시험 STAR 프로세스 잔존. 창이 보이지 않아 더 조작하지 않음 |
+| B-9 | **PASS(§13, 2026-12-02 후속)** | 이전 상태(이력): 부분 완료. 시험 MCP 중지·프로세스 0, 설정 단계 A backup과 SHA-256 일치, 운영 해시·실행 기록 개수 불변. 사용자는 시험 GUI를 닫았으나 Heartbeat 갱신·시험 STAR 프로세스 잔존. 창이 보이지 않아 더 조작하지 않음. 이후 시험 STAR 체인 소멸·Heartbeat 정지를 확인함 |
 
 ## 4. B-1 확인 및 사용자 조작
 
@@ -181,3 +181,25 @@
 - 실제 Copilot에서 수정된 출력 Tool 사용은 미수행. 직접 Python 검증·실제 MCP harness 검증과 구분한다.
 - **WP11 전체 완료는 B-9 때문에 보류**. D-WP2-02 현재 실행 안전성 gate는 충족, 최초 WP2 원인·실제 Client 늦은 응답은 별도 미확정/미검증. WP11 최종 gate 후 WP12 → WP9 → WP10 우선 검토. 신규 실제 Macro 실행은 필요하지 않다.
 - Commit·Push의 실제 ID와 Remote HEAD는 후속 Git 검증 결과로 안내한다. 이 보고서에 자기 자신의 Commit ID를 추정 기입하지 않는다.
+
+## 13. B-9 최종 종료 확인 및 WP11 완료(2026-12-02 후속)
+
+- 위 §10·§12의 "B-9 미확인/보류"는 당시 기록으로 보존한다. 이번에 새 Macro 실행, B-0~B-8 반복, GUI 조작, 강제 종료, Bridge stop은 하지 않았다. 모든 확인은 읽기 전용이다.
+- 프로세스(13:14 및 13:46 재확인)
+  - 과거 시험 Client 체인 17964→21300→28096→27804와 시험 STAR server 체인 12064→27880→8488은 모두 존재하지 않는다.
+  - 명령줄에 시험 userdir, 시험 Root 또는 개발 Runtime 경로를 포함한 프로세스는 0개다. 확인용 PowerShell 자신은 제외했다.
+  - 남은 STAR 프로세스는 운영 체인뿐이다. 하나는 2026-11-25 15:34 시작 starccmw→cmd→python 체인이고, 다른 하나는 운영 star-ccm+ 프로세스다. 둘 다 시험 userdir·시험 Root property가 없다. 창 제목만으로 판단하지 않고 PID·명령줄·시작 시각으로 구분했다.
+- 시험 Heartbeat
+  - `live_status.tsv` mtime이 2026-12-02 10:55:15에 고정됐다. 13:14에는 40초 동안 3회, 13:46~13:47에는 30초 간격 2회 확인했다.
+  - 내용은 마지막 `status RUNNING`, `bridge_version 8`이 남은 stale 값이다. 정상 종료 status는 기록되지 않았다. 이는 JVM 종료 시 shutdown 상태를 쓰지 않는 기존 V8 동작과 일치하며, 내용 문자열이 아니라 갱신 정지로 판정했다.
+- 시험 Root 기록: requests 0(미처리 0), permits 0(미소비 0), used_permits 2, operations 2. 단계 B 종료 값과 같다.
+- 운영 확인
+  - 운영 Server·V7·전역·사용자 MCP 설정 SHA-256 4종이 기준선과 일치한다.
+  - 운영 Root 기록은 requests 0, processed 97, permits 0, used_permits 18, operations 18로 불변이다.
+  - 운영 Heartbeat는 계속 갱신되고 있다(기존 동작).
+- 시험 MCP Server와 검증 MCP Server는 실행 중이 아니다(개발 Runtime 경로 프로세스 0).
+- 판정: **B-9 PASS**. 단계 B의 B-0~B-9 필수 조건이 모두 충족됐다. 결과는 **WP11 완료**이며 상세는 [WP11 최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md)에 있다.
+- 유지 사항
+  - 수정된 출력 Tool의 실제 Copilot 경유 사용은 미수행이다. 기존 필수 완료 기준이 아니며, B-6은 MCP harness로 충족했다.
+  - `verification_state=NOT_VERIFIED`, 실제 Client 늦은 승인 응답 미검증, 과거 WP2 원인 미확정을 유지한다.
+- 시험 STAR가 종료된 정확한 시각과 경위(사용자 조작, 확인 대화상자 등)는 관측하지 않았으므로 확정하지 않는다.
