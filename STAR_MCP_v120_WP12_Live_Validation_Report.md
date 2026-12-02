@@ -10,6 +10,7 @@
   - 단 `scope=all`과 `scope=solver`는 실제로 **INCOMPLETE**이다. 원인은 Solver Time Step 계산값의 `getValue()` 호출 1건이 CALL_FAILED인 것이다.
   - INCOMPLETE를 성공으로 승격하지 않았다.
   - 실패 원인의 예외 정보는 현재 구현이 기록하지 않아 미확정이다(§6).
+- 후속 상태(2026-12-02): D-WP12-01은 개발 코드에서 수정했고 전체 회귀 및 실제 STAR API JAR 외부 컴파일을 통과했다. **수정 후 실제 STAR 재검증은 하지 않았으므로 아래 L-1/L-2 결과는 과거 관측 그대로 유지한다.** WP9 개발은 별도 보고서에 있으며 live STAR 검증을 뜻하지 않는다.
 
 ## 1. 시험 방식과 구분
 
@@ -318,3 +319,20 @@
 - 장시간 안정성, 다른 모델 규모, 해석 진행 중(iteration > 0) Snapshot은 미검증이다.
 - 운영 V7 Heartbeat 재가동(V7 Macro 재생 후 갱신·online)은 미확인이다. L-9의 운영 Heartbeat 유지 조건은 이것이 확인될 때까지 미충족으로 남긴다.
 - 운영 반영 없음.
+
+## 14. D-WP12-01 수정 후속 (2026-12-02)
+
+이 절은 기존 L-0~L-9 결과에 대한 개발 후속 기록이며, 실제 STAR 재검증 결과가 아니다.
+
+| 항목 | 후속 상태 |
+|---|---|
+| 수정 원인 | 실제 STAR에서 Solver Time Step `getValue()`가 CALL_FAILED였으나 당시 예외 진단을 남기지 않았음 |
+| 개발 수정 | Snapshot Quantity getter를 allowlist된 `getRawValue()`로 바꾸고, 실패 시 phase/getter/exception class/root-cause class만 제한 기록. 예외 메시지는 저장하지 않음 |
+| Mock 회귀 | `getRawValue()` 정상 값 및 실패 진단의 Java→Python 판독 확인 |
+| 전체 회귀 | WP12와 WP9 변경을 포함한 `tests/run_tests.ps1`: **347/347 OK, 250.631초, 종료 코드 0** |
+| 실제 설치 JAR 외부 컴파일 | JDK 25.0.1, Auto Classpath 148개 설치 JAR, stub 0, `javac` return code **0**. Classpath index가 94개 duplicate-class 경고를 보고했으나 컴파일러 출력·오류는 없음 |
+| 수정 후 실제 STAR | **미수행**. scope=solver/all은 재검증 전까지 INCOMPLETE로 취급 |
+| WP9 | 개발 및 Mock 회귀 완료. 실제 STAR 승인·변경·readback end-to-end 미검증. 상세 [WP9 보고서](./STAR_MCP_v120_WP9_Change_Verification_Report.md) |
+| 운영 환경 | Bridge V7·운영 Runtime·MCP 설정은 수정하지 않음. 재확인한 운영 Server / Bridge V7 / 전역 MCP / 사용자 MCP SHA-256은 `54A62AD0F93A6721B90DD7F2D87C84D21ED36CE373C3294E1D9A74AA2DDA521C` / `DF6F042DC06BDD8C619F57A02B9D5FE4E1A6927ACB511B9BD196101D5BC832D1` / `53CA84EDB434D24A508AD8132285DB9168FAD660BCE5A1CEA08E5559055DF16A` / `EF65639DEF9FE94904700C141DFAEF547861D6EEA44E0DABDFB60A635BF9678F`로 기존 기준과 일치. V7 Heartbeat는 두 관측(6초 간격)에서 STOPPED이며 mtime `2026-12-02T05:55:05Z`로 불변. 기존 운영 Client·Server는 관측됐으나 이번 작업에서 호출·중지하지 않음 |
+
+다음 실제 검증은 사용자가 격리 시험 STAR에 새 V8 Macro를 직접 재생한 뒤 `scope=solver`와 `scope=all`을 새로 수집하는 것이다. INCOMPLETE가 유지되면 diagnostic class 필드만으로 원인을 조사하며, 예외 메시지나 Simulation 원문을 공개하지 않는다. 기존 시험 Root, WP11 증빙, 운영 Bridge에는 변경을 가하지 않았다.

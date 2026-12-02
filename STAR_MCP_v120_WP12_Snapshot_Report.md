@@ -1,10 +1,11 @@
 # STAR-MCP v1.2.0 — WP12 읽기 전용 설정 Snapshot 및 D-V8-04 보고서
 
 - 작성일: 2026-12-02
-- 개발 복사본 Commit: `491a5d4` (코드·시험). 이 보고서의 문서 Commit ID는 Git 결과로 별도 안내한다.
+- WP12 최초 개발 Commit: `491a5d4` (코드·시험); 후속 보고서 문서 Commit: `335e48e`.
 - 판정: **개발 완료(Mock API 시험 + 실제 설치 STAR API JAR 외부 컴파일 기준).** ~~실제 STAR GUI Snapshot은 미검증.~~ → **2026-12-02 실제 STAR 읽기 전용 검증 조건부 합격**([실제 검증 보고서](./STAR_MCP_v120_WP12_Live_Validation_Report.md)). 5개 scope는 COMPLETE이고 solver·all은 INCOMPLETE(Time Step 계산값 CALL_FAILED 1건)이다. 실제 검증 절차: [WP12 실제 검증 계획](./STAR_MCP_v120_WP12_Live_Test_Plan.md)
+- 후속 상태: D-WP12-01 개발 수정은 `c0095bd`에 기록했고 실제 JAR 외부 컴파일 및 전체 회귀로 검증했다(§12). **수정 후 실제 STAR 재검증은 미수행**이므로 기존 L-1/L-2의 INCOMPLETE 판정은 유지한다. WP9 구현은 별도 작업이며 [WP9 보고서](./STAR_MCP_v120_WP9_Change_Verification_Report.md)에 기록한다.
 - 착수 근거: [WP11 최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md)의 B-9 PASS·WP11 완료.
-- 변경하지 않은 것: 운영 Runtime, Bridge V7, 전역·사용자 MCP 설정, SDK PoC, 승인·Permit 정책, Instructions. WP9·WP10·WP13·WP15는 구현하지 않았다.
+- WP12 `491a5d4` 범위에서 변경하지 않은 것: 운영 Runtime, Bridge V7, 전역·사용자 MCP 설정, SDK PoC, 승인·Permit 정책, Instructions. 당시 WP9·WP10·WP13·WP15는 범위 밖이었다. WP9는 이후 별도 사용자 승인 작업으로 구현했고 WP10·WP13·WP15는 미착수다.
 
 ## 1. 목적
 
@@ -274,3 +275,26 @@
 - `ENUMERATION_FAILED_*` 사유는 Python이 독립적으로 다시 계산하지 않는다. 완전성 승격은 불가하다.
 - `star_lifecycle`의 처리 기록 스캔 창(`MAX_OPERATIONS` 500)은 기존 제한으로 유지한다.
 - 운영 반영 없음. Bridge V7·운영 Runtime 불변.
+
+## 12. D-WP12-01 개발 수정 후속 (2026-12-02)
+
+### 12.1 원인과 최소 수정
+
+- 실제 STAR 시험에서 Solver Time Step의 계산값 getter `getValue()`가 CALL_FAILED였고, Java Bridge가 진단 정보를 내보내지 않아 예외 원인을 확인할 수 없었다(§11.1).
+- 설치된 STAR API에서 `getValue()`는 deprecated이고 `getRawValue()`가 제공됨을 확인했다. Snapshot Quantity 경로를 allowlist된 `getRawValue()`로 바꿨다. getter가 없으면 값을 추측하거나 다른 getter로 대체하지 않고 `UNSUPPORTED`로 둔다.
+- `probe_diagnostic` 레코드는 단계, getter, 예외 클래스, root-cause 클래스만 제한 개수로 기록한다. 예외 메시지는 저장하지 않아 Simulation명·Expression·경로가 진단에 섞이지 않게 한다. Python은 이를 비교용 속성 행과 분리하고 페이지 시간 및 부분 수집 메타데이터를 보존한다.
+- 기존 `getValue()`는 Snapshot 코드에서 fallback으로 호출하지 않는다. WP8 차단 Getter, setter, evaluate, Solver 실행/step, 저장 경로를 추가하지 않았다.
+
+### 12.2 검증 결과
+
+수정된 `runtime/BridgeLiveProbeV8.java` Source SHA-256: `e9e8264a372eee43b77728148926d78ec7e0b30d61d4f553f2cd784a8ac8c3a2`.
+
+| 검증 | 결과 |
+|---|---|
+| Mock API 교차 언어 회귀 | `getRawValue()` 정상 값 및 getter 예외·root cause 클래스 파싱 확인. 진단 출력에 fixture의 비공개 모델명·Expression·경로 토큰이 없음 |
+| 실제 설치 STAR API JAR 외부 컴파일 | JDK 25.0.1, Auto Classpath 148개 설치 JAR, stub 0, `javac` return code **0**, class file 1개 생성 |
+| Classpath 진단 | 선택 JAR 간 중복 클래스 이름 94건 경고를 기록. `javac` 자체 출력은 비어 있었고 컴파일 오류는 없음 |
+| 전체 Runtime 회귀 | `tests/run_tests.ps1`: **347/347 OK, 250.631초, 종료 코드 0**. Python 3.14.3, MCP SDK 1.30.0 사전 점검 통과 |
+| 실제 STAR 재검증 | **미수행**. 수정 후 Solver·all이 COMPLETE인지, 원문 값이 GUI와 일치하는지 주장하지 않는다 |
+
+전체 회귀는 WP12 수정과 WP9 개발 변경을 함께 포함한 현재 작업 트리에서 실행했다. 기존 WP12 live 결과는 과거 관측으로 보존하며, 재검증 전까지 solver·all scope는 WP9 검증 입력에서 제외한다.

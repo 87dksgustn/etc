@@ -1,7 +1,7 @@
 # STAR-MCP v1.2.0 — WP12 Snapshot 실제 STAR 검증 계획
 
 - 작성일: 2026-12-02
-- 상태: ~~**계획만 작성. 미수행.** 수행하려면 사용자의 별도 승인이 필요하다.~~ → **2026-12-02 사용자 승인 후 L-0~L-9 수행 완료.** 결과는 §5와 [WP12 실제 검증 보고서](./STAR_MCP_v120_WP12_Live_Validation_Report.md)에 있다. 판정은 조건부 합격이다(all·solver INCOMPLETE 유지).
+- 상태: **L-0~L-9는 2026-12-02 사용자 승인으로 수행 완료.** 결과는 §5와 [WP12 실제 검증 보고서](./STAR_MCP_v120_WP12_Live_Validation_Report.md)에 보존한다. 당시 solver·all INCOMPLETE였고 L-9 운영 Heartbeat 조건은 미충족이다. D-WP12-01 수정 후 실제 STAR 재검증은 아직 수행하지 않았다.
 - 대상 코드: 개발 복사본 `491a5d4`(V8 capability `snapshot_v1`). 개발 내용: [WP12 보고서](./STAR_MCP_v120_WP12_Snapshot_Report.md)
 - 원칙
   - 읽기 전용이다. 승인 요청, Permit, 실행 Request, Operation을 만들지 않는다.
@@ -23,11 +23,11 @@
 
 | 구분 | 시험값 |
 |---|---|
-| 개발 Runtime | `C:\STARMCP\development\STAR_MCP_v120` |
-| 시험 Bridge Root | `C:\STARMCP\development\STAR_MCP_v120_wp12_test` (신규, 승인 기록·Permit·실행 Request·Operation 0) |
-| STAR Client userdir | `C:\STARMCP\development\STAR_MCP_v120_wp12_client` (신규) |
-| 시험 Workspace | `C:\STARMCP\development\STAR_MCP_v120_wp12_workspace` (`.vscode\mcp.json`의 `starccm-wp12-dev`) |
-| Bridge Macro | `C:\STARMCP\development\STAR_MCP_v120\runtime\BridgeLiveProbeV8.java` (SHA-256 `8a2f07eb2e728347e8cd5dbb6a615abb985d51d7201b91a5343827b5df95457f`) |
+| 개발 Runtime | `<DEV_RUNTIME>` |
+| 시험 Bridge Root | `<WP12_TEST_ROOT>` (승인 기록·Permit·실행 Request·Operation 0으로 준비) |
+| STAR Client userdir | `<WP12_CLIENT_USERDIR>` |
+| 시험 Workspace | `<WP12_WORKSPACE>` (`.vscode/mcp.json`의 `starccm-wp12-dev`) |
+| Bridge Macro | `runtime/BridgeLiveProbeV8.java` (WP12 수정 전 SHA-256 `8a2f07eb2e728347e8cd5dbb6a615abb985d51d7201b91a5343827b5df95457f`) |
 | MCP 옵션 | `--allow-macro-execution`, `--allow-stop` 없음. WP3 Auto Classpath(`STAR_CLASSPATH_MODE=auto`). Tool 32개 |
 
 - Bridge 초기화 Macro(Play Macro)는 사용자가 GUI에서 직접 재생한다. 이것은 MCP를 통한 동적 Macro 실행(승인·Permit·`execute_approved_macro`)과 다르며, WP12 시험에서 MCP 동적 Macro 실행은 하지 않는다.
@@ -58,7 +58,7 @@
 
 - L-0~L-9를 모두 충족하면 "WP12 실제 STAR 읽기 전용 검증 합격"으로 기록한다. INCOMPLETE 결과가 나오면 그 사유를 결함 또는 지원 범위로 분류하고, 성공으로 승격하지 않는다.
 - 실제 모델명, 경로, 원시 응답은 로컬 제한 폴더에만 보존한다. 공개 Git에는 일반화한 결과만 올린다.
-- 이 검증은 WP9 착수 전에 수행하는 것을 권장한다(WP9는 실제 Snapshot의 완전성 분포에 의존한다).
+- 최초 권고는 WP9 착수 전 실제 Snapshot 분포 확인이었다. WP9 개발은 이후 별도 승인으로 완료했으나, 수정된 Solver Snapshot 및 WP9 실제 STAR end-to-end 검증은 여전히 미수행이다.
 
 ## 5. 수행 결과 (2026-12-02)
 
@@ -78,3 +78,17 @@
 - 계획과 다르게 수행한 점은 다음과 같다.
   - L-9의 "시험 MCP Stop"은 해당 없음이었다. 시험 MCP는 상주하지 않고 harness 호출마다 기동·종료했다.
   - L-7은 Physics Continuum, Boundary Type·Condition, Profile 방식, Global Parameter, UFF, Solver의 6군으로 대조했다.
+
+## 6. D-WP12-01 수정 후 실제 재검증 계획
+
+이번 개발에서는 Solver Time Step Quantity의 deprecated `getValue()` 호출을 허용 목록의 `getRawValue()`로 바꾸고, 조회 실패 때 예외 메시지 대신 bounded 진단 필드를 기록하도록 수정했다. 수정 Source SHA-256은 `e9e8264a372eee43b77728148926d78ec7e0b30d61d4f553f2cd784a8ac8c3a2`다. 실제 STAR 동작은 아직 확인되지 않았으므로 기존 §5의 INCOMPLETE 결과를 그대로 유지한다.
+
+재검증은 별도 사용자 조작과 승인 후, 기존 WP12 전용 격리 환경에서만 수행한다.
+
+1. 수정된 `BridgeLiveProbeV8.java`를 시험 Client에서 직접 재생하고 V8 capability `snapshot_v1` 및 신규 Session을 확인한다.
+2. `scope=solver`와 `scope=all`을 각각 새로 수집한다. 각 Snapshot의 `completeness`, `usable_for_verification`, `incomplete_reason`, diagnostic `phase/getter/exception_class/root_cause_class`, `comparison_digest`를 기록한다.
+3. 실패가 사라지면 실제 반환된 원문 값·단위를 GUI와 대조한다. 실패가 지속되면 진단 클래스만으로 원인을 조사하며 예외 메시지, 모델명, Expression 또는 파일 경로는 공개 기록에 넣지 않는다.
+4. 기존 PASS/INCOMPLETE를 덮어쓰지 않는다. 재검증 결과는 별도 후속 기록으로 추가하며, INCOMPLETE이면 WP9에서 해당 scope를 계속 제외한다.
+5. 조회 전후 실행 관련 기록 증가 0과 운영 해시 불변을 확인한다. 동적 Macro 실행, Solver 실행, 설정 변경, Simulation 저장은 하지 않는다.
+
+이 재검증은 WP9 코드의 실제 STAR 적용 검증과 구분한다. WP9의 개발·Mock 시험 통과는 실제 STAR의 승인·실행 경로가 검증됐다는 뜻이 아니다.
