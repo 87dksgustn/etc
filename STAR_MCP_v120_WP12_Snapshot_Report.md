@@ -2,7 +2,7 @@
 
 - 작성일: 2026-12-02
 - 개발 복사본 Commit: `491a5d4` (코드·시험). 이 보고서의 문서 Commit ID는 Git 결과로 별도 안내한다.
-- 판정: **개발 완료(Mock API 시험 + 실제 설치 STAR API JAR 외부 컴파일 기준). 실제 STAR GUI Snapshot은 미검증.** 실제 검증 절차: [WP12 실제 검증 계획](./STAR_MCP_v120_WP12_Live_Test_Plan.md)
+- 판정: **개발 완료(Mock API 시험 + 실제 설치 STAR API JAR 외부 컴파일 기준).** ~~실제 STAR GUI Snapshot은 미검증.~~ → **2026-12-02 실제 STAR 읽기 전용 검증 조건부 합격**([실제 검증 보고서](./STAR_MCP_v120_WP12_Live_Validation_Report.md)). 5개 scope는 COMPLETE이고 solver·all은 INCOMPLETE(Time Step 계산값 CALL_FAILED 1건)이다. 실제 검증 절차: [WP12 실제 검증 계획](./STAR_MCP_v120_WP12_Live_Test_Plan.md)
 - 착수 근거: [WP11 최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md)의 B-9 PASS·WP11 완료.
 - 변경하지 않은 것: 운영 Runtime, Bridge V7, 전역·사용자 MCP 설정, SDK PoC, 승인·Permit 정책, Instructions. WP9·WP10·WP13·WP15는 구현하지 않았다.
 
@@ -192,7 +192,83 @@
 
 ## 10. 미검증·제한
 
-- **실제 STAR GUI Snapshot 미수행**: 실제 API의 null·예외 동작, 실제 클래스명(Profile method 이름 등), 대형 모델 성능은 [실제 검증 계획](./STAR_MCP_v120_WP12_Live_Test_Plan.md)에서 확인한다.
+- ~~**실제 STAR GUI Snapshot 미수행**: 실제 API의 null·예외 동작, 실제 클래스명(Profile method 이름 등), 대형 모델 성능은 [실제 검증 계획](./STAR_MCP_v120_WP12_Live_Test_Plan.md)에서 확인한다.~~ → 2026-12-02 실제 검증을 수행했다(§11, [실제 검증 보고서](./STAR_MCP_v120_WP12_Live_Validation_Report.md)). 실제 Profile 클래스는 `ConstantScalarProfileMethod`와 `FunctionScalarProfileMethod`이다. Region 45·Boundary 321 모델에서 scope=all 약 13 s가 걸렸다. Solver Time Step 계산값 `getValue()`는 실제 CALL_FAILED였고 원인 예외는 미기록이다.
+
+## 11. 실제 검증 결과와 WP9 연계 계약 (2026-12-02 추가)
+
+### 11.1 실제 결과 요약
+
+| scope | 완전성 | 상태 분포 |
+|---|---|---|
+| regions | COMPLETE | OK 136 |
+| boundaries | COMPLETE | OK 1,120, EMPTY 323, UNSUPPORTED 3 |
+| physics | COMPLETE | OK 57 |
+| global_parameters | COMPLETE | OK 105 |
+| field_functions | COMPLETE | OK 373 |
+| solver | **INCOMPLETE** | OK 11, UNSUPPORTED 6, CALL_FAILED 1 |
+| all | **INCOMPLETE** | OK 1,756, EMPTY 323, UNSUPPORTED 9, CALL_FAILED 1 |
+
+- `comparison_digest` 재현, Pagination(limit 200/50) 일치, D-V8-04 EMPTY/OK 분리, GUI 표본 6군 일치, 읽기 전용 기록 증가 0을 확인했다.
+- 결함 후보는 다음 1건이다. Solver `time_step_value`가 CALL_FAILED이고 예외 정보가 기록되지 않는다(`probe()`). 최소 수정안은 실제 검증 보고서 §6에 있으며 **승인 전 미구현**이다.
+
+### 11.2 Snapshot 완전성과 속성 비교 가능성 (WP9 필수 확인 사항)
+
+| 개념 | 의미 | WP9가 확인할 필드 |
+|---|---|---|
+| Snapshot 수집 완전성 | 선언된 scope의 객체 열거와 상태가 완전함(`completeness=COMPLETE`, `completeness_scope=DECLARED_SCOPE_ONLY`) | `completeness`, `usable_for_verification`, `incomplete_reasons`, `truncated`, expected/reported 객체 수 |
+| 요청 속성의 비교 가능성 | 변경을 요청한 (object_path, property)의 레코드가 전·후 모두 존재하고 `status=OK` | `property_map(snapshot)["properties"]`의 해당 항목 `status`, `value_kind`, `units`, `value`와 `ambiguous` 목록 |
+| 선언 외 변경 감지 범위 | Snapshot이 읽는 속성 집합 안에서만 가능하다(§5 지원 범위). 모델 전체 변경 감지가 아니다 | `completeness_scope`, 지원 속성 목록 |
+| 지원하지 않는 속성·값 | UNSUPPORTED 레코드 또는 레코드 부재. 이 경우 비교 불가로 판정한다 | `status=UNSUPPORTED`, 레코드 존재 여부 |
+| 직접 비교할 수 없는 속성 | 계산값(CALL_FAILED 포함), Report 의존 Field Function의 평가값, Vector·Table Profile, Physics Model의 개별 속성, Stopping criterion 기준값, UFF Dimension | 해당 속성의 status와 value_kind |
+
+- `usable_for_verification=true`라도 요청 속성이 UNSUPPORTED·부재·OK 아님이면 WP9는 검증 성공으로 판정하면 안 된다. 결과는 "비교 불가"로 둔다.
+- `usable_for_verification=false`인 Snapshot(현재 solver·all)은 그 scope 전체를 검증 성공 근거로 쓸 수 없다. WP9는 변경 대상에 맞는 COMPLETE scope를 선택해야 한다.
+
+### 11.3 직접 변경과 파생 변경
+
+| 대상 | 직접 변경(설정값) | 파생 변화 | 참조 관계 |
+|---|---|---|---|
+| Global Parameter | `definition` 문자열 | `value`(다른 Parameter 참조 `${…}`로 재계산) | definition 안의 `${이름}` |
+| Quantity(Solver Time Step 등) | `*_definition`, `units` | `*_value`(현재 일부 CALL_FAILED) | definition의 `${이름}` |
+| User Field Function | `definition`, `type`, `function_name` | 평가값은 Snapshot이 읽지 않음 | definition의 `${이름}`, 표 함수 |
+| Profile | `method_class`/`value_mode`, Constant `definition`, `field_function` 참조 이름 | Constant `value` | `field_function` 이름 |
+
+- WP9는 변경 판정의 1차 비교 대상을 definition·방식·참조 이름으로 둔다.
+- `value`만 변하고 definition이 같은 경우는 다음 순서로 처리한다.
+  - 참조 대상(`${…}`·`field_function`)의 변경이 같은 Snapshot 쌍에서 확인되면 **파생 변경**으로 분류한다.
+  - 그 근거가 없으면 "원인 미확인 변화"로 보고한다.
+  - 무조건 UNDECLARED_CHANGE로 판정하지 않는다.
+- Snapshot이 참조 그래프를 별도 필드로 제공하지는 않는다. 참조는 definition 원문에서 추출해야 하며, 정규화하지 않은 원문을 그대로 쓴다.
+- 비교 범위 밖의 변화(해석 결과, Mesh, 지원되지 않는 속성)는 Snapshot으로 감지하지 못한다. WP9는 이를 "범위 밖"으로 명시한다.
+
+### 11.4 신선도와 동시 변경
+
+- `snapshot_id`는 저장된 불변 Snapshot의 식별자가 아니다. **매 요청마다 모델을 재수집한 스트림의 SHA-256**이다(실제 L-4: 재수집 결과 동일 ID).
+- 변경 직전 Snapshot은 WP9가 변경 Request 직전에 새로 수집해야 한다. 판정 근거는 다음과 같다.
+  - 같은 `bridge_session`·`simulation`.
+  - Snapshot의 `generated_ms` < 실행 Request 생성 시각 < 사후 Snapshot의 `generated_ms`.
+  - 그 사이 실행 기록(Operation)이 해당 변경 1건뿐일 것.
+- 수집 중 변경 감지 범위는 Pagination 페이지 사이의 내용 변화(`SNAPSHOT_CHANGED`)뿐이다. 한 페이지 수집 도중 변화나, 변경 후 되돌아간 경우는 감지하지 못한다.
+- 같은 Session·Simulation이라는 것만으로 상태 불변이 보장되지 않는다. GUI 사용자 조작은 MCP 기록에 남지 않는다.
+- **실제 STAR에서 원자적 Snapshot은 입증되지 않았다.**
+
+### 11.5 객체 식별
+
+| 상황 | 계약 |
+|---|---|
+| 비교 키 | `object_path`(종류:이름 경로). oid는 스트림 내 순번이라 비교 키로 쓰지 않는다 |
+| 동일 이름·중복 경로 | identity `DUPLICATE_NAME`(또는 `NAME_UNAVAILABLE`·`NAME_UNREPRESENTABLE`)로 표시한다. `property_map`은 이를 `ambiguous` 목록으로 분리하며 병합하거나 비교에 쓰지 않는다(실제 모델 0건) |
+| 추가·삭제 | 한쪽 Snapshot에만 있는 `object_path` |
+| 이름 변경 | 삭제+추가로 표시한다. 근거 없이 같은 객체로 추론하지 않는다 |
+| 조회 실패·NULL | 해당 레코드 status(CALL_FAILED 등)와 INCOMPLETE 사유로 표시한다. 값 비교에 쓰지 않는다 |
+
+### 11.6 성능 (실제)
+
+- 페이지당 약 0.75 s이다(매 페이지 전체 재수집).
+- 전체 시간: all 약 13 s, boundaries 약 9 s, 기타 scope 0.5~2.1 s.
+- limit 50은 limit 200보다 약 3.8배 느리다.
+- 1회 변경의 전후 요약 비용은 all 기준 약 26 s, scope 한정 시 수 초이다.
+- 성능 장애가 없어 캐시는 추가하지 않았다.
 - Mock API는 실제 API와 다를 수 있다. 실제 JAR 컴파일은 시그니처만 증명한다.
 - Java `SNAPSHOT_MAX_OBJECTS` 잘림은 Java에서 실행하지 않았다. Python 잘림 계약 시험으로만 확인했다.
 - `ENUMERATION_FAILED_*` 사유는 Python이 독립적으로 다시 계산하지 않는다. 완전성 승격은 불가하다.

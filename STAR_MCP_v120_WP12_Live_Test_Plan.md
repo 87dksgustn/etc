@@ -1,12 +1,12 @@
 # STAR-MCP v1.2.0 — WP12 Snapshot 실제 STAR 검증 계획
 
 - 작성일: 2026-12-02
-- 상태: **계획만 작성. 미수행.** 수행하려면 사용자의 별도 승인이 필요하다.
+- 상태: ~~**계획만 작성. 미수행.** 수행하려면 사용자의 별도 승인이 필요하다.~~ → **2026-12-02 사용자 승인 후 L-0~L-9 수행 완료.** 결과는 §5와 [WP12 실제 검증 보고서](./STAR_MCP_v120_WP12_Live_Validation_Report.md)에 있다. 판정은 조건부 합격이다(all·solver INCOMPLETE 유지).
 - 대상 코드: 개발 복사본 `491a5d4`(V8 capability `snapshot_v1`). 개발 내용: [WP12 보고서](./STAR_MCP_v120_WP12_Snapshot_Report.md)
 - 원칙
   - 읽기 전용이다. 승인 요청, Permit, 실행 Request, Operation을 만들지 않는다.
   - Macro 실행, Solver 실행, 설정 변경, Simulation 저장은 하지 않는다.
-  - 운영 Runtime·Bridge V7·전역/사용자 MCP 설정은 변경하지 않는다. 시험은 기존 단계 A와 같은 격리 시험 Client userdir와 격리 시험 Bridge Root를 쓴다.
+  - 운영 Runtime·Bridge V7·전역/사용자 MCP 설정은 변경하지 않는다. ~~시험은 기존 단계 A와 같은 격리 시험 Client userdir와 격리 시험 Bridge Root를 쓴다.~~ → (2026-12-02 개정) WP11 실행 증빙을 보호하기 위해 **WP12 전용 신규 격리 환경**을 쓴다(§1.1). WP11 시험 Root(`STAR_MCP_v120_bridge_v8_test`)는 읽기만 하며 재사용하지 않는다.
   - Computer Use를 쓰지 않는다. GUI 시작·종료는 사용자가 직접 한다.
 
 ## 1. 사전 조건
@@ -18,6 +18,20 @@
 | 시험 MCP | 실행·stop 옵션 **없이** 시험 Root로 시작한다(Tool 32개). 운영 `starccm-local`과 별도 Server 이름 |
 | 시험 모델 | 폐기 가능한 사본을 쓰고 저장하지 않는다. 단계 A와 같은 규모(Region 45, Boundary 321)를 권장한다 |
 | 창 식별 | 운영과 시험 창의 제목이 같으므로 시험 STAR의 PID와 명령줄(시험 userdir)을 먼저 기록한다 |
+
+### 1.1 WP12 전용 격리 환경 (2026-12-02 개정)
+
+| 구분 | 시험값 |
+|---|---|
+| 개발 Runtime | `C:\STARMCP\development\STAR_MCP_v120` |
+| 시험 Bridge Root | `C:\STARMCP\development\STAR_MCP_v120_wp12_test` (신규, 승인 기록·Permit·실행 Request·Operation 0) |
+| STAR Client userdir | `C:\STARMCP\development\STAR_MCP_v120_wp12_client` (신규) |
+| 시험 Workspace | `C:\STARMCP\development\STAR_MCP_v120_wp12_workspace` (`.vscode\mcp.json`의 `starccm-wp12-dev`) |
+| Bridge Macro | `C:\STARMCP\development\STAR_MCP_v120\runtime\BridgeLiveProbeV8.java` (SHA-256 `8a2f07eb2e728347e8cd5dbb6a615abb985d51d7201b91a5343827b5df95457f`) |
+| MCP 옵션 | `--allow-macro-execution`, `--allow-stop` 없음. WP3 Auto Classpath(`STAR_CLASSPATH_MODE=auto`). Tool 32개 |
+
+- Bridge 초기화 Macro(Play Macro)는 사용자가 GUI에서 직접 재생한다. 이것은 MCP를 통한 동적 Macro 실행(승인·Permit·`execute_approved_macro`)과 다르며, WP12 시험에서 MCP 동적 Macro 실행은 하지 않는다.
+- 원시 MCP 요청·응답은 로컬 제한 폴더의 MCP harness 기록으로 보존한다(Git 제외).
 
 ## 2. 시험 항목
 
@@ -45,3 +59,22 @@
 - L-0~L-9를 모두 충족하면 "WP12 실제 STAR 읽기 전용 검증 합격"으로 기록한다. INCOMPLETE 결과가 나오면 그 사유를 결함 또는 지원 범위로 분류하고, 성공으로 승격하지 않는다.
 - 실제 모델명, 경로, 원시 응답은 로컬 제한 폴더에만 보존한다. 공개 Git에는 일반화한 결과만 올린다.
 - 이 검증은 WP9 착수 전에 수행하는 것을 권장한다(WP9는 실제 Snapshot의 완전성 분포에 의존한다).
+
+## 5. 수행 결과 (2026-12-02)
+
+| ID | 결과 | 요약 |
+|---|---|---|
+| L-0 | PASS | V8 online, `snapshot_v1`, Root digest 일치, 새 Session, Tool 32개 |
+| L-1 | INCOMPLETE 기록 | 3,356행, OK 1,756 / EMPTY 323 / UNSUPPORTED 9 / CALL_FAILED 1, `usable_for_verification=false`, 13.1 s |
+| L-2 | 5 scope COMPLETE, solver INCOMPLETE | CALL_FAILED는 Solver Time Step 계산값 1건 |
+| L-3 | PASS | boundaries limit 200(12페이지)·50(45페이지) 결과 동일. all 17페이지가 요약과 일치. 누락·중복·잘림 0 (MCP harness 경유) |
+| L-4 | PASS | 재수집 `comparison_digest`·`snapshot_id`가 L-1과 동일 (매 요청 재수집, 캐시 없음) |
+| L-5 | PASS | values EMPTY 317 / OK 4, conditions OK 315 / EMPTY 6. METHOD_MISSING·INCOMPLETE 0 |
+| L-6 | PASS | EMPTY·OK 표본이 `star_inspect_boundary`와 일치. 실제 실패 표본 없음(Mock 근거 유지) |
+| L-7 | PASS(범위 제한) | GUI 표본 6군 일치. Solver 계산값은 GUI 0.2 s, API CALL_FAILED |
+| L-8 | PASS | 승인·Permit·실행 Request·Operation·Macro 증가 0. 처리 Request 132건 모두 조회 |
+| L-9 | 부분 합격 | 시험 환경 종료 합격(시험 프로세스 8개 소멸, 시험 Heartbeat 정지 3회(81 s), 운영 해시·계수 불변). **운영 Heartbeat 유지 미충족**: 운영 V7 Heartbeat가 시험 전 14:55:05부터 STOPPED(24시간 한도, 시험 무관) |
+
+- 계획과 다르게 수행한 점은 다음과 같다.
+  - L-9의 "시험 MCP Stop"은 해당 없음이었다. 시험 MCP는 상주하지 않고 harness 호출마다 기동·종료했다.
+  - L-7은 Physics Continuum, Boundary Type·Condition, Profile 방식, Global Parameter, UFF, Solver의 6군으로 대조했다.
