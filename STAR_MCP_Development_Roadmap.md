@@ -1,7 +1,7 @@
 # STAR-MCP 개발 로드맵 — v1.2 핵심 개선 / v1.3 범용 배포
 
 - 작성일: 2026-11-27
-- 현재 개정: **22 (2026-12-03)**. WP11 완료(B-9 PASS). WP12 실제 시험은 조건부 상태이고 D-WP12-01 재검증에서 Solver 계산값 조회는 여전히 실패했다. WP9 개발 완료, 실제 STAR end-to-end 미검증. 기존 전체 회귀 347/347 OK; Benchmark 후 지침 변경의 집중 회귀는 74/74 OK. 운영 Runtime·Bridge V7·MCP 설정은 변경하지 않았다.
+- 현재 개정: **23 (2026-12-03)**. WP11 완료. WP9 Snapshot 독립 Readback 및 명시적 속성 ADD/REMOVE/MODIFY 개발·회귀 완료, 실제 STAR end-to-end 미검증. 최종 집중 30/30·전체 364/364 OK, 종료 코드 0. Solver/all 제외 및 D-WP12-01 보류 유지. TEST D 사본·읽기 전용 Workspace 준비, 실제 초기값 확인과 착수 승인 대기. 운영 Runtime·Bridge V7·MCP 설정은 변경하지 않았다.
 - 근거 문서: [STAR_MCP_v120_Technical_Review.md](./STAR_MCP_v120_Technical_Review.md) (아래 문제 ID I-xx는 이 문서 §9 기준)
 - 고정 전제: Python 3.14.3, MCP SDK 1.30.0, 전역 MCP Server 방식, Custom Agent 기본 미사용, 기존 승인·Permit 정책 유지(정책 변경 항목은 별도 사용자 결정 후 진행)
 - 개발 원칙:
@@ -12,6 +12,7 @@
   - 운영 반영은 v1.1.2 때와 같은 절차를 따릅니다: 차이 확인 → 미해결 요청 0 확인 → 백업 → 반영 → SHA 확인 → 사용자가 VS Code 재시작 → 사후 검증.
   - Stable과 v1.1.2 DEV ZIP은 보존합니다.
 - 개정 이력:
+  - 2026-12-03 개정 23: [WP9 실사용 개선 보고서](./STAR_MCP_v120_WP9_Usability_Improvement_Report.md). 기존 Tool에 컴파일된 변경 Macro 직접 결합을 추가해 지원 속성은 별도 Readback Macro 없이 새 내장 Snapshot으로 독립 검증한다. 기존 두-Macro/V7 경로·승인/Permit/Source SHA/Session 보호는 유지한다. 명시적 속성 추가·삭제는 reader의 조건부 존재 규칙과 전후 method/mode guard로 확인한다. 집중 30/30, 전체 364/364 OK/0. 재검토에서 WP9 준비 Tool의 최상위 `oneOf`(일부 LLM Tool API 거부 위험)를 제거하고 dispatch 강제로 대체(`9d28c21`), 재검증 집중 72/72·전체 364/364 OK/0. 보존 TEST C의 5개 속성 변화 비교 재생은 실제 신규 종단 시험이 아니다. TEST D는 별도 승인 전 실제 변경 금지. WP10·WP13·WP15·SDK 병합 미진행, 기존 WP 번호와 PHASE 4 WP20~28 유지.
   - 2026-12-03 개정 22: CAE 업무 중심 원칙과 Benchmark 01 A/B/C 결과를 반영했다. A 조건부 합격, B·C 설정 합격, WP9 실제 종단 검증 미수행. C 방식 전환의 속성 추가·삭제는 현재 WP9 비교 한계이다. 개발본 Instructions만 개선하고 관련 74개 회귀 통과; 기존 347개 전체 회귀는 이전 결과다. TEST D 실제 변경은 별도 승인 전 미실행. PHASE 4 WP20~28 및 기존 WP 번호는 유지한다.
   - 2026-11-27 초판
   - 2026-11-27 개정 1: 아래 항목을 반영했습니다. 기존 WP 번호와 문제 ID는 그대로 유지합니다.
@@ -190,7 +191,7 @@
 | **WP6** | 통합 lifecycle 상태 (읽기 전용 계산) | I-04 | 신규 `star_lifecycle.py`, `star_approval_records.py`; `star_mcp_server.py` (상태 Tool 3개, 승인 시도 기록), `macro_workflow.prepare` (표식 1행). `macro_async.py` 불변 | WP5 | 5개 상태 축과 종합 `lifecycle`, `sources`, `warnings`, `status_complete`, `observed_at_utc`. 기존 `approved`, `execution`, `execution_verification`, `permit_consumed`는 의미와 값을 그대로 유지(하위 호환). [결과보고서](./STAR_MCP_v120_WP06_Lifecycle_Report.md) |
 | **WP7** | `star_get_macro_output(request_id, offset, limit, filter, snapshot_id, source)` | I-05 | 신규 `star_macro_output.py`, `star_mcp_server.py` (도구 1개 추가 → 기본 31개, 실행 허용 32개, 실행+stop 33개). `macro_async.py` 불변 | WP5, WP6 | Agent가 로컬 파일을 직접 읽지 않고 Request 결합 사본(V7 100행 한도)을 Pagination. 원본 Receipt는 UNBOUND 참고용. 100행 초과 결합 완전성은 WP11. [결과보고서](./STAR_MCP_v120_WP07_Pagination_Report.md) |
 | **WP8** | 부작용 Getter denylist + `new` 차단 메시지 개선 | I-07, I-08 | `star_setting_trials.py`, `macro_workflow._source_check`, 신규 `side_effect_getters.json` | — | Readback에서 `getMethod(Class)`, `getFunction(String)` 차단. **개정 19 정정(실제 구현 파일):** 초기 계획의 `side_effect_getters.json`은 만들지 않았습니다. 신규 `star_readback_rules.py`(공통 RULES·마스킹·진단), `star_setting_trials.py`, `macro_workflow.py`(경고), `tests/test_wp08_readback.py`로 구현했습니다(`1d50c85`, `617bc36`) |
-| **WP9** | Snapshot 기반 Workflow 변경 전후 검증 | I-10, I-09 | `star_change_verification.py`, `star_mcp_server.py`, `macro_async.py` | WP6, WP7, WP11, WP12 | `star_prepare_change_verification` / `star_evaluate_change_verification`; exact value/unit, supported-scope diff, readback·Lifecycle 증거 결합. 승인은 기존 경로로 유지 |
+| **WP9** | Snapshot 기반 Workflow 변경 전후 검증 | I-10, I-09 | `star_change_verification.py`, `star_profile_presence.py`, `star_settings_snapshot.py`, `star_mcp_server.py`; 기존 실행 gate 재사용 | WP6, WP7, WP11, WP12 | 기존 두 Tool을 호환 확장. 변경 Macro 직접 결합 + 새 내장 Snapshot 독립 Readback, 속성 ADD/REMOVE/MODIFY 및 method/mode guard. 기존 paired-Macro/V7·승인 보호 유지 |
 | **WP10** | Workflow step lifecycle과 `next_allowed_action` | I-10 | `star_universal_workflows.py` (`authorization_gate`, status) | WP6, WP9 | 중단 Workflow 상태 확인과 폐기(기록만). `NO_SUBMISSION_TRACE_COMPLETE_SCAN`은 현재 조회 범위의 기록 부재일 뿐 과거 미실행의 절대 증거가 아님 |
 
 #### WP3 설계: 설치 환경 탐색 구조 (WP20, WP22 재사용)
@@ -238,18 +239,18 @@ WP2의 `approval_status`, `end_reason`, `human_approval_recorded`, Permit/Used P
   - 변수 별칭, 간접 호출, 아직 알려지지 않은 부작용 Getter
   - STAR 내부에서 지연 생성되는 객체
   - 따라서 "검증 통과 = 안전"이 아닙니다. 사람의 소스 검토와 승인은 계속 필수입니다.
-- WP9의 스냅샷 비교는 스냅샷 Macro가 **조회한 항목만** 비교합니다.
+- WP9는 **요청한 COMPLETE Snapshot scope의 지원 속성만** 비교합니다. 개정 23의 직접 Macro 결합은 V8 내장 Snapshot을 독립 Readback으로 사용하며 기존 Workflow 결합은 별도 승인된 Readback Macro를 유지합니다.
   - 조회하지 않은 속성, 다른 객체, Solver 상태, Mesh 변경은 비교 범위 밖입니다.
   - "선언 외 차이 0"은 "조회 범위 안에서 의도하지 않은 변경 없음"을 뜻하며, 모델 전체가 변하지 않았다는 증명이 아닙니다.
 - 스냅샷 규칙:
-  - 변경 영향 검증에는 **변경 Macro 실행 직전**에 같은 Bridge 세션에서 찍은 스냅샷만 씁니다. 변경 직전 스냅샷과 변경 사이에 다른 실행 요청이 있으면 무효로 봅니다.
-  - 스냅샷이 불완전하면 평가 결과는 `INCONCLUSIVE`이며, 변경 영향 검증을 통과로 판정하지 않습니다. 불완전한 경우는 다음과 같습니다.
+  - 준비 baseline과 승인 전·후·최종 제출 직전 precondition 재수집을 같은 Session/Simulation/Root에 결합합니다. 실행 완료 증빙 이후에는 새 Snapshot을 수집하고 Request/Source SHA/생성 시각/무결성을 확인합니다. 원자적인 GUI 잠금은 보장하지 않습니다.
+  - 대상 속성의 실패·미지원·설명되지 않는 누락이나 불완전·오래된 Snapshot은 검증 통과가 아닙니다(`INCONCLUSIVE`, `SNAPSHOT_INCOMPLETE` 또는 구체적 증빙 거부 사유). 조건부 속성 ADD/REMOVE는 명시 선언, 전후 method/mode guard 및 reader 필수 속성 조회가 모두 맞을 때만 비교합니다. 불완전한 경우는 다음과 같습니다.
     - FAILED 또는 COMPLETE 누락
     - 출력 잘림(`truncated`)
     - Bridge 한도 도달(`partial`)
     - 줄 수 불일치
-- Bridge 조회 한도(Region 100, Boundary 300)를 넘는 모델에서는 WP11 전까지 스냅샷 완전성을 보장할 수 없습니다.
-- **WP7 연계 (개정 9):** 스냅샷 Macro 출력은 `star_get_macro_output`(`source=execution_evidence`)으로 하나의 `snapshot_id`를 유지하며 끝까지 조회합니다. 아래 조건을 모두 만족할 때만 비교에 씁니다. 하나라도 어기면 `INCONCLUSIVE`입니다.
+- **이전 V7/설계 이력:** Bridge 조회 한도(Region 100, Boundary 300)를 넘는 모델에서는 WP11 전까지 완전성을 보장하지 못했습니다. 현재 V8 내장 Snapshot은 안정된 token으로 모든 페이지를 수집합니다. solver/all 지원 제한은 유지합니다.
+- **이전 Macro 기반 WP7 연계 (개정 9):** 스냅샷 Macro 출력은 `star_get_macro_output`(`source=execution_evidence`)으로 하나의 `snapshot_id`를 유지하며 끝까지 조회합니다. 아래 조건을 모두 만족할 때만 비교에 씁니다. 하나라도 어기면 `INCONCLUSIVE`입니다.
   - `complete_output_available=true`
   - `source_binding_verified=true`
   - 순회 중 `SNAPSHOT_CHANGED` 없음
@@ -322,7 +323,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 | 8-1 | **WP11 → WP9 필수 선행 확정** (개정 10) | V8에서 완전성/바인딩·Root 외부화를 함께 설계. V7의 부분 출력을 Snapshot 완전 증빙으로 사용하지 않음 |
 | 9 | **WP8** denylist | 독립 작업이며 안전성을 높임(완전한 보장은 아님) |
 | 10 | **WP4** JavaDoc–JAR 연계 | WP3 산출물 활용 |
-| 11 | **WP11 → WP12 → WP9 → WP10** (개정 22 현재) | WP11 완료. WP12 live 검증은 조건부이며 D-WP12-01 수정 후 Solver 계산값 재조회도 실패했다. WP9 개발 완료·실제 STAR end-to-end 미검증; COMPLETE scope와 양쪽에서 OK인 지원 속성만 비교한다. TEST D로 실제 복합 업무를 관찰한 뒤 WP10 범위를 결정하며 별도 승인 전 구현하지 않는다. |
+| 11 | **WP11 → WP12 → WP9 → WP10** (개정 23 현재) | WP11 완료, Solver 계산값 조회 문제와 solver/all 제외 유지. WP9 직접 Macro + Snapshot 독립 Readback 및 명시적 조건부 속성 전환은 개발·회귀 완료(전체 364/364 OK/0), 실제 종단 검증은 TEST D에서 남음. 실제 복합 업무의 정확도·시간·승인/개입·API 탐색을 관찰한 뒤 WP10 범위를 결정하며 선행 구현하지 않는다. |
 | 12 | v1.2.0 패키징·운영 반영 | 아래 §6 판정 통과 후 |
 | 13 | ~~WP12 (Bridge V8)~~ → 11번으로 이동(개정 19) | 이전 문구(이력): "WP11은 이미 WP9 전 완료해야 하며, WP12는 별도 후속" |
 | 14 | WP14 SDK PoC (별도 개발 복사본, **개정 10 착수**) | 250개 기준 Commit에서 분기. Mock 시험 후 CONDITIONAL GO, 실제 Client 검증과 별도 전환 결정 전 병합 금지 |
@@ -356,7 +357,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 | WP7 | 253줄 이상 출력을 도구만으로 끝까지 조회하고, offset 경계 테스트 통과. **개정 9:** Mock 기준으로 다음을 확인했습니다. Request 결합 사본(최대 94행)의 Pagination, 253행 원본의 참고용 전체 조회, 경계·필터·snapshot·동시성·보안 시험. **Request 결합 253행 이상 완전 조회는 V7 구조상 불가하여 WP11로 이관했습니다.** 실제 STAR 대형 출력 종단 검증은 미완료입니다. **개정 19:** V8에서 실제 생성된 B-5 출력(데이터 367행, 조회 레코드 369행)을 D-V8-05 수정 후 실제 MCP Tool로 limit 200/50 전체 조회했습니다. 같은 snapshot으로 원문과 일치했습니다(MCP harness 경유, 실제 Copilot 경유 아님) |
 | WP11 | 45개 Region과 300개를 넘는 Boundary를 페이지로 전부 조회, partial 의미 분리. **개정 9 추가:** Request 결합 Macro Receipt를 100행/64 KiB 상한 없이(또는 행 수·SHA를 기록해) 조회할 수 있어야 함(D-WP6-01 잔여) |
 | WP8 | 두 부작용 Getter가 Readback에서 차단되고 대체 API가 안내되며, 기존 정상 Readback은 통과 |
-| WP9 | 선언 외 Boundary 차이가 생기면 평가가 `UNDECLARED_CHANGE`로 실패하고, 실제 TEST 8-3 데이터로 "차이 1줄 = 선언된 변경" 판정 재현. 잘리거나 불완전한 스냅샷, 변경 직전이 아닌 스냅샷으로는 `INCONCLUSIVE`가 나오고 통과하지 않음 |
+| WP9 | 지원 범위의 선언 외 차이는 `UNDECLARED_CHANGE_DETECTED`, 증명 불가 속성은 INCONCLUSIVE 또는 구체적 거부로 통과하지 않음. 개정 23 합성 시험에서 1 Macro/1 승인 후 Snapshot 검증 및 기존 paired 경로를 확인했고 보존 TEST C 속성 전환 5개를 비교 재생함. 새 실제 STAR 종단 시험으로 판정하지 않으며 TEST D 실제 착수는 별도 승인 필요 |
 | WP10 | 중단 Workflow에서 `next_allowed_action`이 정확하고, 폐기 시 모델을 변경하지 않음 |
 | WP13 | (정책 결정 후) 만료된 Permit을 Python·Java 모두 거부 |
 | WP14 | 별도 개발 복사본에서 계약 테스트 전부, 실제 종단 시험 전부, 동시 조회 중 승인 요청 경쟁 조건 테스트 통과 |
@@ -435,7 +436,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 
 ## 10. WP 진행 상태
 
-| WP | 상태 (2026-12-03 개정 22 기준, 모두 개발 복사본) |
+| WP | 상태 (2026-12-03 개정 23 기준, 모두 개발 복사본) |
 |---|---|
 | WP1-A | **구현 완료** (개발 복사본, 운영 미반영). 73/73 시험 통과. 결과: `STAR_MCP_v120_WP01_Diagnostics_Report.md` |
 | WP1-B | **부분 완료** — 실제 Copilot 격리 시험에서 Client `-32001` 및 Server Cancel 수신을 확인. 테스트 후 Permit·Request·Operation 0건, Lock 해제, 개발 Server 종료, 운영 Server·전역 및 사용자 MCP 설정 해시 일치. Client timeout 설정과 progress 연장은 미검증이며, **2026-11-25 운영 장애의 당시 원인은 미확정**. [결과보고서](./STAR_MCP_v120_WP01B_Timeout_Diagnosis_Report.md) |
@@ -447,7 +448,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 | WP7 | **개발 완료(Mock Bridge 기준)**, 운영 미반영. Commit `442b5f8`. 신규 29개(통합 22, 독립 core 7), 누적 250/250 OK/0. Tool은 31/32/33개이며 기존 Tool은 불변입니다(**개정 19:** WP12 추가로 현재 32/33/34). ~~**Request 결합 대형 출력(94행 초과) 완전 조회는 미해결로 WP11 필수**입니다. 실제 STAR 대형 출력 종단 검증은 미완료입니다.~~ **개정 19:** WP11 V8로 해결했습니다. 실제 생성 B-5 출력 369레코드를 실제 MCP Tool(harness)로 limit 200/50 전체 Pagination하여 원문과 일치했습니다. 실제 Copilot 경유 조회는 미수행입니다. [결과보고서](./STAR_MCP_v120_WP07_Pagination_Report.md) |
 | WP8 | 개발 완료(Mock·외부 컴파일 기준). 알려진 두 Getter 차단과 기존 Readback 정책 유지. 실제 구현 파일은 `star_readback_rules.py`(신규)·`star_setting_trials.py`·`macro_workflow.py`이며 초기 계획의 `side_effect_getters.json`은 사용하지 않음(§2 정정). WP12 Snapshot도 두 Getter를 사용하지 않음(정적 시험). [보고서](./STAR_MCP_v120_WP08_Readback_Safety_Report.md) |
 | WP4 | 개발 완료. JavaDoc/설치 JAR/적용 Classpath/실제 import 증빙 분리. 20개 실제 클래스 비교, 200건 legacy 응답 보존. WP8·경계 회귀 포함 누적 264/264 OK/0. [보고서](./STAR_MCP_v120_WP04_JavaAPI_Classpath_Report.md) |
-| WP9 | **개발 완료, 실제 STAR end-to-end 미검증**. Commit `335e48e`. Benchmark B·C에서 선택되지 않음. COMPLETE scope 및 양쪽 `status=OK` 속성만 비교하고 별도 Readback Request를 요구한다. C의 FF→Constant처럼 속성 행이 추가·삭제되는 전환은 현재 전체 검증 불가. 기존 인간 승인 유지. [보고서](./STAR_MCP_v120_WP9_Change_Verification_Report.md) |
+| WP9 | **실사용 개선 개발·회귀 완료, 실제 STAR end-to-end 미검증**. Commit `9d28c21`(구현 `bb385a7`, 보강 `dc5476f`, 최상위 `oneOf` Schema 호환성 수정 `9d28c21`). Snapshot 직접 경로는 변경 Macro 1개/인간 승인 1회 후 새 내장 독립 Readback; 기존 paired/V7 경로는 유지. 속성 ADD/REMOVE/MODIFY와 필수 method/mode·존재 guard 구현. 집중 30/30·전체 364/364 OK/0, 보존 C 비교 재생 통과. Benchmark B·C 당시 WP9 실사용 0/2는 불변이며 TEST D는 초기값 확인·별도 착수 승인 대기. [개선 보고서](./STAR_MCP_v120_WP9_Usability_Improvement_Report.md) |
 | WP10 | **미착수**. 기존 Workflow lifecycle / `next_allowed_action` 계획 유지. TEST D의 복합 업무 결과를 보고 실제 우선 범위를 검토하며 별도 사용자 승인 전 구현하지 않음 |
 | WP11 | **완료(개정 19)**. B-0~B-8(개정 17·18) 및 B-9 시험 STAR 종료 확인 PASS. 실제 JAR 컴파일·단계 A·실제 Copilot/GUI 대조·승인/거부/Timeout 안전성·Macro 2회 실행·Permit 소비·대형 Receipt·실제 MCP 전체 Pagination(harness)·결합·Lifecycle 합격. NOT_VERIFIED 유지. 수정된 출력 Tool의 실제 Copilot 사용은 미수행(필수 기준 아님). 2,000자 초과 단일행 미지원 유지. [최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md), [D-V8-05 수정](./STAR_MCP_v120_D_V8_05_Fix_Report.md), [단계 B](./STAR_MCP_v120_V8_StageB_EndToEnd_Report.md), [종단 계획](./STAR_MCP_v120_V8_EndToEnd_Test_Plan.md) |
 | WP21 / WP21-A | **WP21-A 개발 완료 및 실제 GUI Root 전달·digest 검증 완료**(개정 15 단계 A: 실제 GUI JVM이 `-jvmargs -Dstar.bridge.base` 수신, Python/Java digest 일치; 개정 16에서 완료로 갱신). 공백 경로 전달 불가(D-WP21-03), 한글 Root 미검증. **WP21 설치 시스템 연계는 미착수**(v1.3). [보고서](./STAR_MCP_v120_WP21A_BridgeRoot_Report.md), [연결 절차](./STAR_MCP_v120_V8_Connection_Preflight_Report.md) |
