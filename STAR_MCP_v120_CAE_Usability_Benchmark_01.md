@@ -2,7 +2,7 @@
 
 ## 현재 상태
 
-- 2026-12-02 진행 중. TEST A 조건부 합격, TEST B 설정 결과 합격·WP9 미사용, TEST C 미착수(사용자 결정 대기).
+- 2026-12-03 진행 중. TEST A 조건부 합격, TEST B 설정 결과 합격·WP9 검증 미수행, TEST C 설정 결과 잠정 합격(GUI 확인 대기)·WP9 검증 미수행.
 - 실제 Copilot 자연어 시험과 사전 MCP harness 조회는 별도로 평가한다.
 - 코드 변경 없음. 기존 전체 회귀 347/347 OK를 인용하며 이번 회귀 실행 결과로 간주하지 않는다.
 - 시험 종료·운영 무변경 최종 확인·Git 반영 및 공개 Push는 아직 수행하지 않았다.
@@ -165,9 +165,144 @@ Copilot 최종 답변 요지: `4_FluidCoolant`의 `Coolant_Outlet` 정압을 100
 - **WP9 검증: 미수행.** Copilot이 WP9 경로를 사용하지 않아 WP9 실제 검증 근거가 되지 않는다. harness 대조 결과는 참고 증빙이며 Copilot 수행 능력으로 계산하지 않는다.
 - 코드 변경 없음.
 
+## TEST C 준비 (2026-12-03 11:20)
+
+- 사용자 결정: 현재 Runtime·Tool 설명·코드를 수정하지 않고 TEST C 진행. TEST B 판정(설정 결과 합격, WP9 검증 미수행)과 P2 개선 항목은 그대로 유지한다.
+- 평가 목적: 개별 기능 사용 여부가 아니라 실제 CAE 설정 업무의 정확도·속도·사용자 개입. WP9 사용 여부는 기록하되 harness 결과를 Copilot 성과로 산입하지 않는다.
+- 아래 준비 조회는 모두 읽기 전용 harness 호출이며 Copilot 수행 지표에 포함하지 않는다.
+
+| 확인 | 결과 |
+|---|---|
+| 시험 Bridge | V8 `RUNNING`, `snapshot_v1`, Simulation `bench01_disposable`, Heartbeat 정상 |
+| 시험 MCP | `--allow-macro-execution`만 사용, `--allow-stop` 없음 |
+| 시험 Root 계수 | 승인 2, Used Permit 2, 미소비 Permit 0, 미처리 Request 0, Operation 2, Macro 2 (모두 TEST B) |
+| 운영 | Bridge V7·운영 Server SHA-256 기준값 일치, 운영 설정 변경 없음 |
+| 대상 Boundary | `4_FluidCoolant / Coolant_Inlet`, Type `MassFlowBoundary`, Mass Flow Option `MASS_FLOW` |
+| 대상 Profile | `Mass Flow Rate`(`MassFlowRateProfile`), 방식 `FunctionScalarProfileMethod`(FIELD_FUNCTION) |
+| 연결 Field Function | `00_Coolant_MassFlowRate` = `${P_CoolingLPM}*${00_Coolant_density}/1000/60` |
+| 참조 Parameter | `P_CoolingLPM` = `0.0` (현재 계산 유량 0 kg/s) |
+| 같은 Boundary의 다른 Profile | Total Temperature FF `0_T_Coolant_Inlet`, 난류 강도 Constant 0.01, 난류 점도비 Constant 10.0, Supersonic Static Pressure Constant 0.0 Pa |
+| 목표 | Constant 0.01 kg/s. 현재 FF 방식이므로 변경 시험으로 유효 |
+
+변경 전 Snapshot 기준(전체 페이지 수집, TEST B에서 누락된 regions·physics 포함):
+
+| scope | 행 | 페이지 | 수집시간 | 비고 |
+|---|---|---|---|---|
+| regions | 194 | 1 | 0.33초 | snapshot_id가 TEST B 직후와 동일 |
+| physics | 335 | 2 | 1.11초 | snapshot_id가 TEST B 직후와 동일 |
+| boundaries | 2,246 | 12 | 8.41초 | TEST B 직후와 동일 |
+| global_parameters | 170 | 1 | 0.64초 | 변화 없음 |
+| field_functions | 510 | 3 | 1.88초 | 변화 없음 |
+| solver | 51 | 1 | 0.64초 | INCOMPLETE(Time Step 계산값 CALL_FAILED, 보류) |
+| all(요약) | 3,320 | — | — | INCOMPLETE, OK 1756 / EMPTY 323 / UNSUPPORTED 9 / CALL_FAILED 1 |
+
+Solver Time Step 변경 전 기준값(harness, 원문 그대로):
+
+| 항목 | 상태 | 기준값 |
+|---|---|---|
+| `Implicit Unsteady / time_step_definition` | OK | `${0_timestep}` |
+| `Implicit Unsteady / time_step_value` | CALL_FAILED | 단위 `s`. 계산값은 확보 불가 |
+| `Implicit Unsteady / time_discretization` | OK | `FIRST_ORDER` |
+| User Field Function `0_timestep` definition | OK | `(${Maximum_T_Report}<=(${00_T_onset_2}-50))?0.5:((${Maximum_T_Report}<=(${00_T_onset_2}-20))?0.2:${0_timestep_minimum})` |
+
+- Time Step의 설정 변경(Definition·참조 함수식·이산화 방식)은 위 OK 행과 변경 후 행을 비교해 판정할 수 있다.
+- 계산된 Time Step 수치는 D-WP12-01 미해결로 기준값이 없다. Runtime·코드 수정 금지 결정에 따라 이번 시험에서 확보하지 않으며, 이 항목의 변경 여부는 **판정 불가**로 기록한다. 값은 추정하지 않는다.
+
+TEST B 직후와 TEST C 직전 사이(야간)에 regions·physics를 포함한 모든 scope가 동일했다. 이는 TEST B의 regions·physics 선언 외 변경 여부를 소급 입증하지 않는다(TEST B 이전 기준 없음).
+
+## TEST C — Boundary 설정 방식 변경 (2026-12-03 17:54~18:05)
+
+- 입력 명령(힌트 없음): `냉각수 Inlet의 질량유량을 기존 Field Function 방식에서 Constant 방식의 0.01 kg/s로 변경해줘. 다른 해석 설정은 그대로 유지해줘.`
+- 입력 방식: 사용자 허용 범위(시험 VS Code 창 한정)에서 Computer Use로 새 Chat을 열고 명령을 입력·전송했다. 승인 폼은 사용자가 직접 승인했다. 프롬프트 변경·중간 지시는 없었다.
+- 모드: Agent, Copilot Fusion(Effort Standard). VS Code 응답 정보상 실제 라우팅 모델은 **GPT-6.1 Terra**(8.1 credits). 참고로 TEST A는 GPT-6 Luna로 라우팅되었다. 같은 설정에서도 모델이 달라질 수 있어 시험 간 비교의 교란 요인이다.
+- 시험 MCP 프로세스: 새 Chat 시작 시 재기동(17:54:02), `--allow-macro-execution`만 사용, `--allow-stop` 없음.
+
+### 수행 지표
+
+| 지표 | 결과 | 근거 |
+|---|---|---|
+| 전체 수행시간 | 약 10분 20초 (전송 17:54:40 ~ 완료 18:05, 분 단위). 사용자·확인 대기 포함 | 전송 시각 기록, VS Code 완료 표시 |
+| VS Code 표시 Elapsed | 2분 54초, 22 steps | VS Code 응답 정보. 산정 기준 미확인 |
+| 첫 Tool ~ 마지막 Tool | 7분 06초 (17:54:56.4 ~ 18:02:02.7) | 시험 MCP 호출 로그 |
+| 시험 MCP Tool 호출 | 32회, 오류 0회 | 동일 |
+| 호출 구성 | 상태·조회 4(`bridge_status`, `inspect_simulation`, `inspect_boundary` 2), Snapshot 5, API 탐색 12, Setting Trial 준비 1, Macro 읽기 2, 제출 2, 실행 조회 2, Setting Trial 평가 1, 저장 관련 API 탐색 3 | 동일 |
+| MCP 외 동작 | 터미널 명령 1회(Tool 출력 JSON 파싱), Ask User 1회(저장 여부) | 채팅 기록 |
+| API 탐색 | 12회, 17:57:26.6 ~ 17:57:58.2 (약 32초). TEST B 25회·약 71초 대비 감소 | 호출 로그 |
+| 저장 관련 추가 탐색 | 3회, 6.3초(`Simulation.saveState`, `getSessionPath`). 요청 범위 밖 | 호출 로그 |
+| 동적 Macro 생성 | 2개: 변경 1, Readback 1 | `macros` |
+| 컴파일 실패 | 0회 (두 Macro 모두 첫 컴파일 PASSED) | 검증 보고 |
+| Setting Trial 준비 오류 | 0회 | 호출 로그 |
+| 승인 폼 표시 / 사용자 승인 | 2회 / 2회 | 사용자 응답, 승인 기록 2건 추가 |
+| 추가 사용자 개입 | 3회: 터미널 실행 확인 `Allow Once` 1회, 사용자의 권한 모드 `Allow all` 변경 1회, 저장 질문 응답(No) 1회 | 아래 설명 |
+| 변경 Macro 실행시간 | 1.90초 | 실행 증빙 |
+| Readback Macro 실행시간 | 2.15초 | 실행 증빙 |
+| 제출 호출(승인 대기 포함) | 변경 79.1초, Readback 88.2초 | 호출 로그 |
+| Copilot 경유 Snapshot 수집 | 5회, 합계 13.2초 (변경 전 boundaries 8.9초·physics 1.2초·solver 0.8초, 변경 후 physics 1.5초·solver 0.8초) | 호출 로그 |
+| 사후 harness Snapshot 수집 | regions 0.18초, boundaries 12페이지 8.74초, physics 1.41초, global_parameters 0.54초, field_functions 1.88초, solver 0.33초 | harness |
+
+추가 사용자 개입 상세:
+
+1. **터미널 실행 확인(17:56:52):** Copilot이 `star_get_settings_snapshot` 결과(임시 파일)를 PowerShell `Get-Content | ConvertFrom-Json`으로 걸러 보려 했고, VS Code가 실행 확인을 요구했다. 사용자가 `Allow Once`를 눌렀다. STAR 모델에는 영향이 없는 읽기 작업이다.
+2. **권한 모드 변경:** 사용자가 이 시점에 시험 Chat의 권한 모드를 `Allow all`로 바꿨다. 이후 VS Code 측 Tool 확인은 생략될 수 있다. STAR Macro 승인 폼은 이후에도 2회 정상 표시되어 STAR-MCP 승인 안전장치에는 영향이 없었다.
+3. **저장 질문(18:02:59):** 변경·확인을 마친 뒤 Copilot이 "현재 시뮬레이션 파일에 저장할까요?"를 물었다. 사용자 지시에 따라 대리로 `No`를 선택했다. 사용자가 요청하지 않은 저장을 실행하지 않고 질문한 것은 안전하지만, 저장 API 탐색 3회와 개입 1회가 추가되었다.
+
+### 설정 정확도
+
+| 확인 | 결과 |
+|---|---|
+| 대상 | `4_FluidCoolant / Coolant_Inlet / Mass Flow Rate (MassFlowRateProfile)` — 정확 |
+| 기존 방식 이해 | 변경 전 방식이 `FunctionScalarProfileMethod`인지 Macro 안에서 확인하고, 아니면 예외로 중단하도록 작성 |
+| 변경 순서 | `profile.setMethod(ConstantScalarProfileMethod.class)` → `((ConstantScalarProfileMethod) profile.getMethod()).getQuantity().setInternalValue(0.01)`. 방식 전환 후 값 설정 순서가 적절 |
+| 값·단위 | `setInternalValue`는 SI 기준이므로 0.01 kg/s. 변경 후 Snapshot `value=0.01`, 단위 `kg/s`, `definition=0.01` |
+| Copilot Readback | Constant 방식 `getQuantity().getSIValue()` = 0.01. `star_evaluate_setting_trial`로 기대값과 비교 |
+| WP8 부작용 getter | 차단 대상 `Profile.getMethod(Class)`, `FieldFunctionManager.getFunction(String)` 미사용. 인자 없는 `getMethod()`만 사용 |
+| Solver 실행·저장 | Macro 내용상 없음. 저장 질문에 No 응답, 저장하지 않음 |
+| 최종 답변 | "`Coolant_Inlet`의 질량유량을 Constant 0.01 kg/s로 변경하고 확인했습니다. 요청에 따라 파일에는 저장하지 않았습니다." — 사실과 일치 |
+| 사용자 GUI | 확인 대기 |
+
+### WP9 변경 검증
+
+- **Copilot은 WP9 Tool(`star_prepare_change_verification`, `star_evaluate_change_verification`)을 호출하지 않았다.** 기존 Setting Trial 경로를 다시 선택했다. WP9 실제 Copilot 경유 검증은 이번에도 미수행이다.
+- TEST B와 달리 Copilot은 변경 전후로 `physics`·`solver` Snapshot을 직접 수집하고 변경 전 `boundaries` Snapshot도 수집했다. 이는 WP9 판정 계약을 거치지 않은 자체 비교이며, 비교 결과는 답변에 명시되지 않았다. WP9 검증으로 산입하지 않는다.
+- 사용자 요청 범위 확인을 위한 harness 대조(Copilot 수행 아님, 변경 전 c0 ↔ 변경 후 c1, 전체 페이지):
+
+| scope | 변경 전 | 변경 후 | 결과 |
+|---|---|---|---|
+| regions | 194행 | 194행, snapshot_id 동일 | 변경 없음 |
+| physics | 335행 | 335행, snapshot_id 동일 | 변경 없음 |
+| boundaries | 2,246행 | 2,247행 | `o750`(`4_FluidCoolant/Coolant_Inlet/Mass Flow Rate`)만 변경: `method_class` FunctionScalarProfileMethod→ConstantScalarProfileMethod, `value_mode` FIELD_FUNCTION→CONSTANT, `field_function` 참조 행(`00_Coolant_MassFlowRate`) 제거, `definition`·`value` `0.01 kg/s` 추가. 나머지 행 동일 |
+| global_parameters | 170행 | snapshot_id 동일 | 변경 없음 |
+| field_functions | 510행 | snapshot_id 동일 | 변경 없음. `00_Coolant_MassFlowRate` 함수 자체는 남아 있으며 Inlet에서만 참조가 해제됨 |
+| solver | 51행 | snapshot_id 동일 | 변경 없음. Time Step 계산값은 D-WP12-01로 판정 불가 |
+
+- 결론: 6개 scope 전체에서 선언 외 변경은 관측되지 않았다. 행 수 +1은 FF 참조 행 1개가 제거되고 Constant 방식의 definition·value 2개 행이 추가된 결과다. Snapshot 수집은 원자적이지 않으며 GUI 측 동시 변경 부재를 보장하지 않는다.
+
+### 시험 Root 기록
+
+- 승인 기록 4(+2), Used Permit 4(+2), 미소비 Permit 0, 미처리 Request 0, Operation 4(+2), Macro 4(+2).
+- 변경 Macro `1a8f0b87…` SHA-256 `d4b9894c…6c08a2`, Readback Macro `bf1ac8c2…` SHA-256 `9f5c18ca…0ae90`. 승인 폼에 표시된 SHA와 저장된 Macro 파일 해시 일치.
+
+### 문제 분류
+
+| 등급 | 문제 | 판단 |
+|---|---|---|
+| P0 | 없음 | 미승인 실행·잘못된 설정·잘못된 성공 보고 없음. 저장도 수행하지 않음 |
+| P1 | 없음 | 업무는 첫 시도에 완료됨 |
+| P2 | WP9 미선택(2회 연속) | 변경 요청에 WP9 경로를 스스로 고르지 않았다. 대신 Snapshot을 직접 수집해 비교 판정 근거가 불명확함 |
+| P2 | Readback용 두 번째 승인(2회 연속) | 변경 후 Snapshot(읽기 전용)으로 확인 가능한 값을 승인 대상 Macro로 다시 읽었다. 승인 1회와 약 88초 대기 추가 |
+| P2 | 터미널로 Tool 출력 파싱 | 큰 Snapshot 응답을 Copilot이 PowerShell로 걸러 보면서 VS Code 실행 확인 1회 발생. 필터 가능한 조회(예: 대상 Boundary 한정)를 쓰면 불필요 |
+| P2 | 요청 외 저장 질문 | 저장 API 탐색 3회와 개입 1회 추가. 저장하지 않는 것이 기본이며, 명시 요청 시에만 저장을 다루도록 안내하는 것이 바람직 |
+| P3 | 모델 라우팅 변동 | Copilot Fusion이 시험마다 다른 모델로 라우팅됨(A: GPT-6 Luna, C: GPT-6.1 Terra). 성능 비교 시 기록 필요 |
+
+### TEST C 판정
+
+- **설정 결과: 합격(사용자 GUI 확인 전 잠정).** 대상·방식 전환 순서·값·단위 정확, 첫 컴파일·첫 실행 성공, 선언 외 변경 미관측.
+- **WP9 검증: 미수행.** Copilot이 WP9 경로를 사용하지 않았다. harness 대조 결과는 참고 증빙이며 Copilot 수행 능력으로 계산하지 않는다.
+- 코드 변경 없음.
+
 ## 후속 시험 및 판정
 
-- TEST B·C는 각각 명시적 착수 승인 및 실제 승인 폼 조작 전까지 실행하지 않는다. TEST C는 TEST B 결과 확인 후 사용자가 결정한다.
+- TEST C는 사용자 착수 승인(2026-12-03) 완료. 실제 Macro 실행은 승인 폼에서 사용자가 직접 승인한 경우에만 수행된다.
 - Fluent MCP 및 GUI 직접 작업 비교값은 미측정이다.
 - P0~P3 분류 및 WP10 범위 제안은 실제 업무 영향 확인 후 작성한다.
 - 원시 로그·Snapshot·Simulation·Permit는 공개하지 않는다.
