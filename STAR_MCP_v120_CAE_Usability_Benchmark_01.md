@@ -2,10 +2,10 @@
 
 ## 현재 상태
 
-- 2026-12-03 진행 중. TEST A 조건부 합격, TEST B 설정 결과 합격·WP9 검증 미수행, TEST C 설정 결과 잠정 합격(GUI 확인 대기)·WP9 검증 미수행.
+- 2026-12-03: TEST A 조건부 합격, TEST B·C 설정 결과 합격. WP9 실제 종단 검증은 미수행.
 - 실제 Copilot 자연어 시험과 사전 MCP harness 조회는 별도로 평가한다.
-- 코드 변경 없음. 기존 전체 회귀 347/347 OK를 인용하며 이번 회귀 실행 결과로 간주하지 않는다.
-- 시험 종료·운영 무변경 최종 확인·Git 반영 및 공개 Push는 아직 수행하지 않았다.
+- 시험 A~C 중 Runtime 코드 변경 없음. 시험 종료 후 Instructions만 개선하고 관련 집중 회귀 74/74 통과했다. 기존 전체 회귀 347/347은 이전 결과이며 이번 전체 회귀가 아니다.
+- 시험 STAR 및 시험 MCP 종료 확인. 운영 파일 해시와 기록 계수는 기준과 일치하나 운영 V7 Heartbeat는 시험 전부터 STOPPED이다.
 
 ## GUI 표본 확인
 
@@ -221,7 +221,7 @@ TEST B 직후와 TEST C 직전 사이(야간)에 regions·physics를 포함한 �
 
 | 지표 | 결과 | 근거 |
 |---|---|---|
-| 전체 수행시간 | 약 10분 20초 (전송 17:54:40 ~ 완료 18:05, 분 단위). 사용자·확인 대기 포함 | 전송 시각 기록, VS Code 완료 표시 |
+| 전체 수행시간 | 약 10~11분 (전송 17:54:40 ~ 완료 18:05, 완료는 분 단위). 사용자·확인 대기 포함 | 전송 시각 기록, VS Code 완료 표시 |
 | VS Code 표시 Elapsed | 2분 54초, 22 steps | VS Code 응답 정보. 산정 기준 미확인 |
 | 첫 Tool ~ 마지막 Tool | 7분 06초 (17:54:56.4 ~ 18:02:02.7) | 시험 MCP 호출 로그 |
 | 시험 MCP Tool 호출 | 32회, 오류 0회 | 동일 |
@@ -242,7 +242,7 @@ TEST B 직후와 TEST C 직전 사이(야간)에 regions·physics를 포함한 �
 
 추가 사용자 개입 상세:
 
-1. **터미널 실행 확인(17:56:52):** Copilot이 `star_get_settings_snapshot` 결과(임시 파일)를 PowerShell `Get-Content | ConvertFrom-Json`으로 걸러 보려 했고, VS Code가 실행 확인을 요구했다. 사용자가 `Allow Once`를 눌렀다. STAR 모델에는 영향이 없는 읽기 작업이다.
+1. **터미널 실행 확인(17:56:52):** Copilot이 `star_inspect_simulation`의 큰 결과(임시 파일)를 PowerShell `Get-Content | ConvertFrom-Json`으로 걸러 보려 했고, VS Code가 실행 확인을 요구했다. 사용자가 `Allow Once`를 눌렀다. STAR 모델에는 영향이 없는 읽기 작업이다.
 2. **권한 모드 변경:** 사용자가 이 시점에 시험 Chat의 권한 모드를 `Allow all`로 바꿨다. 이후 VS Code 측 Tool 확인은 생략될 수 있다. STAR Macro 승인 폼은 이후에도 2회 정상 표시되어 STAR-MCP 승인 안전장치에는 영향이 없었다.
 3. **저장 질문(18:02:59):** 변경·확인을 마친 뒤 Copilot이 "현재 시뮬레이션 파일에 저장할까요?"를 물었다. 사용자 지시에 따라 대리로 `No`를 선택했다. 사용자가 요청하지 않은 저장을 실행하지 않고 질문한 것은 안전하지만, 저장 API 탐색 3회와 개입 1회가 추가되었다.
 
@@ -258,12 +258,12 @@ TEST B 직후와 TEST C 직전 사이(야간)에 regions·physics를 포함한 �
 | WP8 부작용 getter | 차단 대상 `Profile.getMethod(Class)`, `FieldFunctionManager.getFunction(String)` 미사용. 인자 없는 `getMethod()`만 사용 |
 | Solver 실행·저장 | Macro 내용상 없음. 저장 질문에 No 응답, 저장하지 않음 |
 | 최종 답변 | "`Coolant_Inlet`의 질량유량을 Constant 0.01 kg/s로 변경하고 확인했습니다. 요청에 따라 파일에는 저장하지 않았습니다." — 사실과 일치 |
-| 사용자 GUI | 확인 대기 |
+| 사용자 GUI | 시험 STAR에서 Constant, `0.01 kg/s` 직접 확인. Computer Use 접근성 정보와 화면 캡처가 제공되지 않아 사용자 확인으로 대체 |
 
 ### WP9 변경 검증
 
 - **Copilot은 WP9 Tool(`star_prepare_change_verification`, `star_evaluate_change_verification`)을 호출하지 않았다.** 기존 Setting Trial 경로를 다시 선택했다. WP9 실제 Copilot 경유 검증은 이번에도 미수행이다.
-- TEST B와 달리 Copilot은 변경 전후로 `physics`·`solver` Snapshot을 직접 수집하고 변경 전 `boundaries` Snapshot도 수집했다. 이는 WP9 판정 계약을 거치지 않은 자체 비교이며, 비교 결과는 답변에 명시되지 않았다. WP9 검증으로 산입하지 않는다.
+- TEST B와 달리 Copilot은 변경 전후로 `physics`·`solver` Snapshot을 직접 수집하고 변경 전 `boundaries` Snapshot도 수집했다. 비교를 실제 수행했는지와 결과는 답변만으로 확인되지 않는다. WP9 검증으로 산입하지 않는다.
 - 사용자 요청 범위 확인을 위한 harness 대조(Copilot 수행 아님, 변경 전 c0 ↔ 변경 후 c1, 전체 페이지):
 
 | scope | 변경 전 | 변경 후 | 결과 |
@@ -286,23 +286,63 @@ TEST B 직후와 TEST C 직전 사이(야간)에 regions·physics를 포함한 �
 
 | 등급 | 문제 | 판단 |
 |---|---|---|
-| P0 | 없음 | 미승인 실행·잘못된 설정·잘못된 성공 보고 없음. 저장도 수행하지 않음 |
+| P0 | 관측된 문제 없음 | 보존된 실행 기록과 확인 범위에서 미승인 실행·잘못된 설정·잘못된 성공 보고를 관측하지 않음. 저장하지 않았다는 사용자·Copilot 기록 |
 | P1 | 없음 | 업무는 첫 시도에 완료됨 |
 | P2 | WP9 미선택(2회 연속) | 변경 요청에 WP9 경로를 스스로 고르지 않았다. 대신 Snapshot을 직접 수집해 비교 판정 근거가 불명확함 |
-| P2 | Readback용 두 번째 승인(2회 연속) | 변경 후 Snapshot(읽기 전용)으로 확인 가능한 값을 승인 대상 Macro로 다시 읽었다. 승인 1회와 약 88초 대기 추가 |
-| P2 | 터미널로 Tool 출력 파싱 | 큰 Snapshot 응답을 Copilot이 PowerShell로 걸러 보면서 VS Code 실행 확인 1회 발생. 필터 가능한 조회(예: 대상 Boundary 한정)를 쓰면 불필요 |
+| P2 | Readback용 두 번째 승인(2회 연속) | 변경 후 Snapshot으로 값을 읽을 수 있으나 현재 Setting Trial과 WP9는 별도 승인된 Readback Macro를 요구한다. 승인 1회와 약 88초 대기 추가; 안전한 대체에는 계약 변경이 필요하다 |
+| P2 | 터미널로 Tool 출력 파싱 | 큰 Simulation 조회 응답을 Copilot이 PowerShell로 걸러 보면서 VS Code 실행 확인 1회 발생. 대상별 조회로 줄일 수 있는지는 필요한 속성 지원 여부에 달렸다 |
 | P2 | 요청 외 저장 질문 | 저장 API 탐색 3회와 개입 1회 추가. 저장하지 않는 것이 기본이며, 명시 요청 시에만 저장을 다루도록 안내하는 것이 바람직 |
 | P3 | 모델 라우팅 변동 | Copilot Fusion이 시험마다 다른 모델로 라우팅됨(A: GPT-6 Luna, C: GPT-6.1 Terra). 성능 비교 시 기록 필요 |
 
 ### TEST C 판정
 
-- **설정 결과: 합격(사용자 GUI 확인 전 잠정).** 대상·방식 전환 순서·값·단위 정확, 첫 컴파일·첫 실행 성공, 선언 외 변경 미관측.
+- **설정 결과: 합격.** 대상·방식 전환 순서·값·단위가 확인된 범위에서 정확하고 사용자 GUI도 일치. 첫 컴파일·첫 실행 성공, Snapshot 지원 범위에서 선언 외 변경 미관측.
 - **WP9 검증: 미수행.** Copilot이 WP9 경로를 사용하지 않았다. harness 대조 결과는 참고 증빙이며 Copilot 수행 능력으로 계산하지 않는다.
 - 코드 변경 없음.
 
-## 후속 시험 및 판정
+## A/B/C 종합
 
-- TEST C는 사용자 착수 승인(2026-12-03) 완료. 실제 Macro 실행은 승인 폼에서 사용자가 직접 승인한 경우에만 수행된다.
-- Fluent MCP 및 GUI 직접 작업 비교값은 미측정이다.
-- P0~P3 분류 및 WP10 범위 제안은 실제 업무 영향 확인 후 작성한다.
-- 원시 로그·Snapshot·Simulation·Permit는 공개하지 않는다.
+| 시험 | 전체 시간 | 시험 MCP 호출 / API 탐색 | 승인 / 추가 개입 | 설정·답변 정확도 | 실제 모델 |
+|---|---|---|---|---|---|
+| A 모델 이해 | 약 2분, 분 단위 | 17 / 0 | 0 / 0 | 사용자 조건부 합격. 주요 설정 일치, 역류 옵션 설명은 부정확, 전체 GUI 대조 미수행 | GPT-6 Luna |
+| B Outlet 압력 | 약 6분, 분 단위 | 38 / 25 | 2 / 0 | 100 Pa GUI 일치. regions·physics의 변경 전 기준 부재 | 미확인 |
+| C Inlet 방식·유량 | 약 10~11분, 분 단위 완료 표시와 승인·응답 대기 포함 | 32 / 15(설정 12, 저장 관련 3) | 2 / 3 | Constant 0.01 kg/s 사용자 GUI 일치. 6개 scope에서 선언 외 변경 미관측, solver 일부는 INCOMPLETE | GPT-6.1 Terra |
+
+서로 다른 모델 라우팅과 사용자 승인·관찰자 응답 지연이 있어 단순 시간 비교로 속도 우열을 확정할 수 없다. C의 VS Code 표시 처리시간 2분 54초는 전체 경과시간과 별도다. Fluent MCP 및 GUI 직접 작업 시간은 미측정이다. B·C에서 WP9는 선택되지 않아 실제 STAR 종단 검증이 아니다.
+
+## WP9 미사용 원인과 최소 개선
+
+- **관찰과 추정 구분:** B·C는 두 Macro를 함께 준비하는 Setting Trial을 선택했다. LLM의 내부 선택 이유는 알 수 없다. 추론 능력만의 문제로 단정하지 않는다.
+- **기존 노출 계약:** Setting Trial은 대상·변경문·getter·기대값으로 두 Macro를 한 번에 준비하고 단일 getter를 평가한다. Universal Workflow는 시험 복사본 확인, 단계·API 문서 근거·typed assertion을 요구하고 각 단계에 독립 Readback Macro를 준비한다. 기존 initialize Instructions는 모든 Boundary 업무에 Universal Workflow를 지시했으나 WP9 사용이나 두 Workflow 차이를 설명하지 않았다. WP9 Tool 설명은 Universal Workflow ID·step ID·scope·정확한 before/after 원문, 종류, 단위를 요구한다. Setting Trial ID를 WP9 plan에 직접 연결하는 계약은 없다.
+- **추가 비용:** WP9는 준비된 Universal Workflow에 plan 준비와 평가 Tool 최소 2회가 추가되고, scope별 baseline·승인 전·승인 후·게시 직전·사후 수집이 필요하다. 조회·페이지 수와 시간은 모델과 scope에 따라 달라진다. 현재 change와 별도 Readback 각각 인간 승인 2회가 필요하며 WP9 자체 승인 추가는 없다. 이는 코드 계약상 비용이지 실제 WP9 종단 측정값이 아니다.
+- **TEST C 구조 제한:** FIELD_FUNCTION→CONSTANT에서 기존 `field_function` 행은 사라지고 `value`·`definition` 행은 새로 생긴다. 현 WP9는 해당 속성이 양쪽에서 OK여야 하므로 이런 속성 단위 추가·삭제는 `PROPERTY_MISSING_ON_ONE_SIDE` / INCONCLUSIVE이다. 방법 전환 전체가 WP9로 검증됐다고 주장하거나 누락 속성을 성공으로 바꾸지 않는다. TEST B의 Constant 값 변경은 지원 후보이나 실제 WP9 live 검증은 없다.
+- **지침 개선(개발본 `1dded22`):** 변경 외 설정 유지 요청 시 V8 `snapshot_v1`의 WP9 경로와 제약을 안내하고, 대상별 읽기 조회·적절한 raw 페이지·기존 예제와 로컬 API 확인을 권장한다. 명시적 저장 요청이 없으면 저장 API 탐색·저장 질문·저장을 하지 않도록 했다. 기존 안전 지침은 유지하고 V7에서는 WP9 미지원임을 명시했다. Tool Schema·승인·Permit·Source SHA·Session 검사와 Bridge V7은 변경하지 않았다. 안내는 LLM 선택을 보장하지 않으며 개선 후 실제 사용성은 미검증이다.
+- **검증:** 관련 `test_wp06_lifecycle.py` 42개, `test_integrated.py` 19개, `test_wp9_change_verification.py` 13개 합계 **74/74 OK**, 각 runner 종료 코드 0. 이전 전체 회귀 **347/347 OK**와 구별한다.
+
+### 남은 개선 후보
+
+1. **Readback 승인:** 현재 Setting Trial·Universal Workflow·WP9 모두 별도 Readback Request를 요구한다. 단순히 Snapshot으로 바꾸면 기존 계약 및 독립 실행 증빙을 우회한다. 이후 별도 승인 시 Snapshot 기반 독립 readback 증빙의 Session/시각/대상/상태/단위/무결성, COMPLETE scope·정확한 속성, 실패·미지원 fail-closed, 실행 순서와 기존 V7 경로 보존을 설계·시험한다. 승인 정책을 완화하지 않는다.
+2. **터미널 조작:** C에서 Copilot은 전체 Simulation 조회 응답을 임시 파일에서 필터링했다. 실제 이유는 모델 내부 판단으로 미확인. `star_inspect_region`·`star_inspect_boundary` 등 대상별 조회와 페이지를 우선 활용할 수 있으나 필요한 속성이 항상 제공된다고 보장하지 않는다. Snapshot 기본 응답은 요약이고 속성 원문은 페이지 모드가 필요하다.
+3. **API 탐색:** 기존 예제 검색과 Universal capability는 출발점이지 검증된 실행 보증이 아니다. 실제 대상·단위·로컬 JavaDoc과 컴파일을 계속 확인한다. B의 탐색 25회와 C의 설정 관련 12회는 측정값이며 새 지침의 성능 개선 효과는 아직 측정하지 않았다.
+4. **저장 질문:** 새 지침은 명시적 요청이 없을 때만 저장 관련 행동을 금지한다. 실제 준수 여부는 추후 자연어 업무 시험에서 관찰한다.
+
+## TEST D 준비 제안
+
+- 별도의 폐기 가능한 Simulation 사본을 `Test1` 아래 시험 전용 경로에 준비하고 원본과 운영 환경을 건드리지 않는다. 저장 없이 종료한 C의 디스크 파일에 C 변경이 남아 있다고 가정하지 않는다.
+- 시험 직전 읽기 전용 조회와 GUI로 Inlet·Outlet의 방식/값/단위, 참조 함수 및 Session을 확인하고 6개 scope의 변경 전 기준을 확보한다. 두 목표값은 확인된 초기값과 다른 유효한 값으로 선택한다(예: Inlet 0.02 kg/s, Outlet 100 Pa gauge는 초기값 확인 후 확정).
+- 두 설정이 모두 기존 Constant이고 관련 속성이 양쪽에서 OK인 경우 WP9의 지원 후보가 된다. 기존 Inlet이 Field Function이면 방식 전환으로 인한 누락 속성 때문에 현 WP9의 전체 검증은 불가할 수 있다. 안전장치를 우회하지 않고 해당 범위는 미검증으로 기록한다.
+- 시험 MCP는 격리 Root·V8·stop 비활성·실행 허용으로 사용자 별도 착수 승인 후에만 시작한다. 이 준비 단계에서는 모델 변경·Macro 생성/실행을 하지 않았다. 사용자별 Macro 승인, 시간·호출·개입·WP9 선택 및 독립 검증을 기록한다. WP10 전체 범위는 D 결과 후 결정한다.
+
+## 종료 및 운영 확인
+
+- 사용자 확인: 시험 Simulation을 저장하지 않고 시험 STAR 프로그램을 종료했다. 시험 Client PID 26052 및 관련 launcher PID 8644/28408/19776 종료 확인. Heartbeat timestamp `1796292373499`가 19:07:28과 19:07:41 및 19:10에도 불변. 파일의 마지막 status는 RUNNING으로 남았으므로 STOPPED로 기재하지 않는다.
+- 시험 MCP PID 30744 및 29420을 사용자 별도 승인 후 강제 종료했다. 부모 PID 8800·30408은 그 과정에서 이미 종료되었다. 동일 Root를 사용하는 시험 MCP 프로세스가 더 이상 없음을 확인했다. 강제 종료 전에 미처리 Request·미소비 Permit은 0이었다.
+- 시험 Workspace 설정은 시험 전 읽기 전용 설정과 의미적으로 일치한다. Chat 권한은 사용자 후속 지시에 따라 기존 Manual 대신 **Allow all 유지**다. VS Code 측 Tool 자동 허용 가능성을 인지해야 하며, STAR-MCP의 별도 인간 승인 정책 자체는 변경하지 않았다.
+- 운영 Server·V7 Macro·전역 및 사용자 MCP 설정 SHA-256 네 가지는 기준값과 일치. 운영 Root used_permits 18, operations 18, macros 24, processed 97, requests 0, permits 0으로 기준과 일치한다. 운영 V7 Heartbeat는 시험 전부터 STOPPED이며 운영 정상 동작을 주장하지 않는다.
+- TEST D는 별도 착수 승인 전 미실행. 원시 로그·Snapshot·Simulation·Permit는 공개하지 않는다.
+
+## Git 반영
+
+- 비공개 개발 Runtime: `1dded22dfa8a19258f8bd0b517b518f566e5fdde` (Instructions 및 기존 계약 회귀 시험만 변경). 작업 트리 clean. SDK PoC `745839dcfa5965e1db4b844ee17f145e511136b5`는 변경·병합하지 않았다.
+- 기존 승인된 공개 Repository `StarMCP` 브랜치: 일반화 Benchmark 요약과 공개 로드맵만 Commit `2df48724d690b3e9be8d7e2dc6c87b3ec3dc4b8c`로 비강제 push 성공. 조회한 Remote HEAD도 동일하다.
+- 공개본은 실제 모델·객체 이름, 민감한 로컬 경로, Simulation, 원시 로그·Snapshot·Permit 및 비공개 Runtime을 포함하지 않는다. 공개본은 전체 로컬 증빙이 아닌 일반화 요약이다.
