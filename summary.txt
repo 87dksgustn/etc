@@ -1,27 +1,37 @@
-알려주신 GUI 확인값 3개와 TEST A 결과를 STAR_MCP_v120_CAE_Usability_Benchmark_01.md에 항목별로 기록했습니다. GUI 값은 3개 모두 사전 조회와 같았지만, Time Step은 수식만 일치를 확인했고 계산된 숫자는 아직 확인하지 못했습니다.
+TEST B는 설정 결과로 보면 합격입니다. 다만 Copilot이 WP9 변경 전후 검증을 사용하지 않아서 WP9 실제 검증은 이번에도 하지 못했습니다. 결과는 벤치마크 보고서에 추가했고, 코드는 바꾸지 않았습니다.
 
-GUI 확인 (시험 STAR 창)
-항목	GUI 표시	사전 조회와 대조
-Solver Time Step	${0_timestep}	수식(Definition) 일치. 계산된 숫자는 확인 못 함
-Coolant_Outlet Pressure	0.0 Pa	Constant 값과 단위 일치
-P_Barrier_thx	0.01 mm	정의값과 단위 일치
-Time Step은 GUI에도 수식만 표시돼서, 실제 숫자를 확인할 방법이 없었습니다.
-사전 조회에서 이 숫자를 읽는 호출이 실패했기 때문에, Snapshot의 Time Step 조회 오류(D-WP12-01)는 아직 해결되지 않은 상태입니다.
-그래서 WP9 변경 검증 범위도 넓히지 않았습니다.
-TEST A — 해석 모델 이해
-지표	결과
-Copilot 모델	Copilot Fusion Standard
-입력/완료 시각	오후 11:02 / 오후 11:04, 약 2분 (분 단위라 초 단위 시간은 미측정)
-승인 폼	표시 안 됨
-사용자 승인	0회
-추가 사용자 개입	0회
-시험 MCP Tool 호출	17회, 이 중 1회가 오류 응답(star_get_settings_snapshot)
-Tool 처리시간 합계	20.1초 (23:02:48~23:03:48)
-동적 Macro 생성·실행	없음
-정확도: Region, Physics, Inlet·Outlet의 주요 설정 요약은 사전 조회 결과와 맞습니다. 다만 두 가지는 따로 봐야 합니다.
+설정 정확도
+대상: 4_FluidCoolant / Coolant_Outlet / Pressure로 정확하게 골랐습니다.
+변경 내용: 변경 Macro는 이 압력값에 setValue(100.0) 한 줄만 실행했습니다.
+값 확인: Copilot이 읽어 본 값은 SI 기준 100.0이었고, GUI에서 보신 값도 Constant 100.0 Pa로 같았습니다.
+Gauge 여부: 원래 단위가 Pa였고, STAR의 정압은 Reference Pressure 기준 상대값입니다. 따라서 요청하신 100 Pa(gauge)와 맞습니다.
+기타: WP8에서 차단한 부작용 getter는 쓰지 않았고, 해석 실행이나 저장도 없었습니다.
+수행 지표
+항목	결과
+전체 시간	약 6분 (첫 Tool 호출부터 마지막 호출까지 5분 05초)
+Tool 호출	38회, 오류 응답 2회
+API 탐색	25회, 약 71초. 이후 Macro를 작성하기까지 약 2분
+Macro 생성 / 컴파일 실패	2개 (변경 1, Readback 1) / 0회
+승인 / 추가 개입	2회 / 0회
+실행시간	변경 1.35초, Readback 1.66초
+Copilot의 Snapshot 수집	0회
+선언 외 변경 확인
+Copilot은 기존 Setting Trial 경로를 썼습니다. 이 경로는 목표값 하나만 다시 읽어 확인하기 때문에, 다른 설정이 바뀌었는지는 판정하지 않습니다. 그래서 제가 읽기 전용 harness로 변경 전후 Snapshot을 따로 비교했습니다. 이 결과는 참고 증빙이며 Copilot의 수행 능력에는 포함하지 않습니다.
 
-유량 0 kg/s: 수식과 Parameter 값으로 계산한 값이고, 직접 읽어서 확인한 값은 아닙니다. 해석 결과도 아닙니다.
-"역류 지정 항목 활성화": 시험 MCP는 이 옵션의 번호(1)만 돌려줬고, 그 번호가 무엇을 뜻하는지는 확인하지 못했습니다. 그래서 이 문구가 맞는지는 판정을 보류했습니다.
-Region·Physics·Inlet을 GUI에서 직접 대조하는 작업은 아직 하지 않았습니다. 오류 응답 1회의 원인도 아직 확인하지 않았습니다.
+boundaries (2,246행): 바뀐 것은 Coolant_Outlet Pressure의 정의값과 값 2행(0.0 → 100.0, 단위 Pa 유지)뿐입니다.
+global_parameters, field_functions, solver: 변경 전과 같습니다.
+regions, physics: 변경 전 기준값을 저장해 두지 않아 비교하지 못했습니다(미확인).
+시험 Root 기록을 보면 미소비 Permit과 미처리 Request는 0건이고, 승인·사용된 Permit·Operation은 각각 2건씩입니다.
 
-TEST B·C는 아직 시작하지 않았고, 시험 MCP도 실행 허용 모드로 바꾸지 않았습니다. 진행하려면 시험 착수를 승인해 주세요. 그 뒤에도 변경마다 승인 폼을 직접 승인해 주셔야 실행됩니다.
+문제 분류
+P0, P1: 없습니다.
+P2 — WP9 미선택: "다른 설정은 그대로"라는 요청은 다른 설정이 바뀌지 않았는지 확인해야 합니다. 그런데 Copilot은 이를 확인하는 WP9 경로를 스스로 고르지 않았습니다. 변경 요청일 때 WP9를 우선 쓰도록 Tool 설명과 Instructions를 고치는 것이 최소 수정 후보입니다.
+P2 — Readback용 두 번째 승인: 읽기 전용 조회로 충분한 확인을 승인이 필요한 Macro로 실행해서 승인이 1회 늘었습니다.
+P2 — API 탐색 시간: 단순한 값 변경인데 탐색 25회와 작성에 약 3분이 걸렸습니다.
+P3: Setting Trial 준비가 입력 오류로 2번 거부된 뒤 3번째에 성공했습니다. 오류 문구가 로그에 남지 않아 원인은 확인하지 못했습니다.
+TEST C 진행 여부
+Coolant_Inlet은 지금도 Field Function 00_Coolant_MassFlowRate 방식입니다. 목표인 Constant 0.01 kg/s와 다르므로 변경 시험으로 유효합니다. 진행 방법은 두 가지입니다.
+
+지금 상태로 TEST C 진행: 현재 Runtime 그대로 측정합니다. Copilot이 이번에도 WP9를 쓰지 않으면, WP9는 다시 미검증으로 남습니다.
+P2 최소 수정 후 TEST C 진행: 변경 요청에 WP9 경로를 쓰도록 안내 문구를 고친 뒤 시험합니다. 코드 변경이라 별도 승인과 관련 회귀 시험이 필요합니다.
+어느 쪽으로 할지 알려 주세요.
