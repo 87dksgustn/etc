@@ -1,7 +1,7 @@
 # STAR-MCP 개발 로드맵 — v1.2 핵심 개선 / v1.3 범용 배포
 
 - 작성일: 2026-11-27
-- 현재 개정: **25 (2026-12-04)**. 대상 속성 조회 → 명시적 WP9 계약 → 기존 인간 승인 → 완료 조회와 Snapshot 비교를 기존 Tool로 연결했다. 실제 STAR 검증과 자율 선택은 각각 D-1과 D-2로 분리한다. Solver/all 제외, D-WP12-01 보류, WP10 미착수 및 PHASE 4 계획을 유지한다.
+- 현재 개정: **26 (2026-12-04)**. TEST D-1의 직접 WP9 경로는 승인 취소 후 별도 승인된 1회 재시도에서 실제 STAR 검증에 성공했다. 최초 성공과 D-2 자율 선택 성공은 아니다. Solver/all 제외, D-WP12-01 보류, WP10 미착수 및 PHASE 4 계획을 유지한다.
 - 근거 문서: [STAR_MCP_v120_Technical_Review.md](./STAR_MCP_v120_Technical_Review.md) (아래 문제 ID I-xx는 이 문서 §9 기준)
 - 고정 전제: Python 3.14.3, MCP SDK 1.30.0, 전역 MCP Server 방식, Custom Agent 기본 미사용, 기존 승인·Permit 정책 유지(정책 변경 항목은 별도 사용자 결정 후 진행)
 - 개발 원칙:
@@ -12,6 +12,7 @@
   - 운영 반영은 v1.1.2 때와 같은 절차를 따릅니다: 차이 확인 → 미해결 요청 0 확인 → 백업 → 반영 → SHA 확인 → 사용자가 VS Code 재시작 → 사후 검증.
   - Stable과 v1.1.2 DEV ZIP은 보존합니다.
 - 개정 이력:
+  - 2026-12-04 개정 26: [Benchmark 03](./STAR_MCP_v120_CAE_Usability_Benchmark_03.md). 최초 승인 요청은 클라이언트 취소로 미실행; 사용자 승인으로 동일 Macro를 1회 재시도하고 명시적으로 위임받아 승인했다. 실행 전 계약·baseline, 실행 증빙 결합, 독립 Snapshot 및 7개 선언 속성 비교가 성공했고 사용자 GUI 확인도 일치했다. D-2 자율 선택은 미시험이다. 반복 precondition 및 API 탐색의 비용과 지원 범위 제외를 기록한다. TEST E 통합 후보는 실제 속성·의존성 확인과 별도 착수 승인이 필요하다.
   - 2026-12-04 개정 25: [WP9 업무 경로 연결 보고서](./STAR_MCP_v120_WP9_Workflow_Integration_Report.md). TEST D에서 서버가 Instructions와 도구 목록을 송신했으나 모델에 최종 전달된 목록과 지침은 미확인이다. 컴파일·baseline·제출 응답에 다음 입력을 연결하고, 대상 속성과 검증 요약을 서버에서 처리한다. 집중 36/36·전체 369/369 OK, 모두 종료 코드 0. TEST D-1은 직접 경로 명시 기능 시험, D-2는 이를 언급하지 않는 자연어 업무 시험이다. 둘 다 별도 착수 승인 전 실제 변경 금지.
   - 2026-12-04 개정 24: [Benchmark 02](./STAR_MCP_v120_CAE_Usability_Benchmark_02.md). 복합 Boundary 설정은 독립 Snapshot 및 사용자 GUI 값 일치. WP9 자율 선택과 자동 비교는 미수행이며 별도 harness 비교는 Copilot 성과가 아니다. 41 MCP 호출, API 탐색 14회, 저장 질문 1회, 승인 1회. WP10은 WP9 선택·완전 비교·불필요한 저장 질문 등의 실제 문제를 근거로 최소 범위를 검토하고 별도 승인 전 구현하지 않는다. 운영 확인 범위의 파일 SHA·Root 계수는 불변.
   - 2026-12-03 개정 23: [WP9 실사용 개선 보고서](./STAR_MCP_v120_WP9_Usability_Improvement_Report.md). 기존 Tool에 컴파일된 변경 Macro 직접 결합을 추가해 지원 속성은 별도 Readback Macro 없이 새 내장 Snapshot으로 독립 검증한다. 기존 두-Macro/V7 경로·승인/Permit/Source SHA/Session 보호는 유지한다. 명시적 속성 추가·삭제는 reader의 조건부 존재 규칙과 전후 method/mode guard로 확인한다. 집중 30/30, 전체 364/364 OK/0. 재검토에서 WP9 준비 Tool의 최상위 `oneOf`(일부 LLM Tool API 거부 위험)를 제거하고 dispatch 강제로 대체(`9d28c21`), 재검증 집중 72/72·전체 364/364 OK/0. 보존 TEST C의 5개 속성 변화 비교 재생은 실제 신규 종단 시험이 아니다. TEST D는 별도 승인 전 실제 변경 금지. WP10·WP13·WP15·SDK 병합 미진행, 기존 WP 번호와 PHASE 4 WP20~28 유지.
