@@ -1,17 +1,18 @@
 # STAR-MCP 개발 로드맵 — v1.2 핵심 개선 / v1.3 범용 배포
 
 - 작성일: 2026-11-27
-- 현재 개정: **24 (2026-12-04)**. TEST D에서 복합 설정 값·GUI 확인은 합격했으나 WP9는 선택되지 않아 실제 STAR end-to-end 검증은 여전히 미수행이다. 1 Macro·1 승인, 추가 개입 1회. 코드 변경 없이 기존 전체 364/364 OK/0을 인용한다. Solver/all 제외 및 D-WP12-01 보류, WP10 미착수와 PHASE 4 계획을 유지한다.
+- 현재 개정: **25 (2026-12-04)**. 대상 속성 조회 → 명시적 WP9 계약 → 기존 인간 승인 → 완료 조회와 Snapshot 비교를 기존 Tool로 연결했다. 실제 STAR 검증과 자율 선택은 각각 D-1과 D-2로 분리한다. Solver/all 제외, D-WP12-01 보류, WP10 미착수 및 PHASE 4 계획을 유지한다.
 - 근거 문서: [STAR_MCP_v120_Technical_Review.md](./STAR_MCP_v120_Technical_Review.md) (아래 문제 ID I-xx는 이 문서 §9 기준)
 - 고정 전제: Python 3.14.3, MCP SDK 1.30.0, 전역 MCP Server 방식, Custom Agent 기본 미사용, 기존 승인·Permit 정책 유지(정책 변경 항목은 별도 사용자 결정 후 진행)
 - 개발 원칙:
   - 최우선 목표는 자연어로 실제 CAE 설정 업무를 정확하고 빠르게 수행하고 사용자 개입을 줄이는 것이다. 첫 시도 성공률·정확도·전체 시간·Tool 호출·승인과 추가 개입을 측정한다.
   - 실제 업무를 막거나 오설정을 유발하는 문제를 우선하고, 위험도에 비례해 검증하며 이미 완료된 실제 시험은 불필요하게 반복하지 않는다.
-  - 기존 인간 승인·Permit·Source SHA·Session 보호를 유지한다. WP10의 실제 범위는 복합 업무 TEST D 결과를 보고 결정한다.
+  - 기존 인간 승인·Permit·Source SHA·Session 보호를 유지한다. 기능 자체의 종단 시험과 LLM의 자율 선택 시험을 분리한다. WP10은 실제 시험에서 여전히 필요한 산출물이 확인돼야 범위를 확정한다.
   - 모든 개발은 사용자가 지정한 격리 개발 복사본에서 진행합니다.
   - 운영 반영은 v1.1.2 때와 같은 절차를 따릅니다: 차이 확인 → 미해결 요청 0 확인 → 백업 → 반영 → SHA 확인 → 사용자가 VS Code 재시작 → 사후 검증.
   - Stable과 v1.1.2 DEV ZIP은 보존합니다.
 - 개정 이력:
+  - 2026-12-04 개정 25: [WP9 업무 경로 연결 보고서](./STAR_MCP_v120_WP9_Workflow_Integration_Report.md). TEST D에서 서버가 Instructions와 도구 목록을 송신했으나 모델에 최종 전달된 목록과 지침은 미확인이다. 컴파일·baseline·제출 응답에 다음 입력을 연결하고, 대상 속성과 검증 요약을 서버에서 처리한다. 집중 36/36·전체 369/369 OK, 모두 종료 코드 0. TEST D-1은 직접 경로 명시 기능 시험, D-2는 이를 언급하지 않는 자연어 업무 시험이다. 둘 다 별도 착수 승인 전 실제 변경 금지.
   - 2026-12-04 개정 24: [Benchmark 02](./STAR_MCP_v120_CAE_Usability_Benchmark_02.md). 복합 Boundary 설정은 독립 Snapshot 및 사용자 GUI 값 일치. WP9 자율 선택과 자동 비교는 미수행이며 별도 harness 비교는 Copilot 성과가 아니다. 41 MCP 호출, API 탐색 14회, 저장 질문 1회, 승인 1회. WP10은 WP9 선택·완전 비교·불필요한 저장 질문 등의 실제 문제를 근거로 최소 범위를 검토하고 별도 승인 전 구현하지 않는다. 운영 확인 범위의 파일 SHA·Root 계수는 불변.
   - 2026-12-03 개정 23: [WP9 실사용 개선 보고서](./STAR_MCP_v120_WP9_Usability_Improvement_Report.md). 기존 Tool에 컴파일된 변경 Macro 직접 결합을 추가해 지원 속성은 별도 Readback Macro 없이 새 내장 Snapshot으로 독립 검증한다. 기존 두-Macro/V7 경로·승인/Permit/Source SHA/Session 보호는 유지한다. 명시적 속성 추가·삭제는 reader의 조건부 존재 규칙과 전후 method/mode guard로 확인한다. 집중 30/30, 전체 364/364 OK/0. 재검토에서 WP9 준비 Tool의 최상위 `oneOf`(일부 LLM Tool API 거부 위험)를 제거하고 dispatch 강제로 대체(`9d28c21`), 재검증 집중 72/72·전체 364/364 OK/0. 보존 TEST C의 5개 속성 변화 비교 재생은 실제 신규 종단 시험이 아니다. TEST D는 별도 승인 전 실제 변경 금지. WP10·WP13·WP15·SDK 병합 미진행, 기존 WP 번호와 PHASE 4 WP20~28 유지.
   - 2026-12-03 개정 22: CAE 업무 중심 원칙과 Benchmark 01 A/B/C 결과를 반영했다. A 조건부 합격, B·C 설정 합격, WP9 실제 종단 검증 미수행. C 방식 전환의 속성 추가·삭제는 현재 WP9 비교 한계이다. 개발본 Instructions만 개선하고 관련 74개 회귀 통과; 기존 347개 전체 회귀는 이전 결과다. TEST D 실제 변경은 별도 승인 전 미실행. PHASE 4 WP20~28 및 기존 WP 번호는 유지한다.
@@ -324,7 +325,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 | 8-1 | **WP11 → WP9 필수 선행 확정** (개정 10) | V8에서 완전성/바인딩·Root 외부화를 함께 설계. V7의 부분 출력을 Snapshot 완전 증빙으로 사용하지 않음 |
 | 9 | **WP8** denylist | 독립 작업이며 안전성을 높임(완전한 보장은 아님) |
 | 10 | **WP4** JavaDoc–JAR 연계 | WP3 산출물 활용 |
-| 11 | **WP11 → WP12 → WP9 → WP10** (개정 24 현재) | WP11 완료, Solver 계산값 조회 문제와 solver/all 제외 유지. WP9 직접 Macro + Snapshot 독립 Readback 및 명시적 조건부 속성 전환은 개발·회귀 완료(전체 364/364 OK/0). TEST D에서 WP9를 사용하지 않아 실제 종단 검증은 남았다. WP10 범위는 관찰된 업무 문제를 근거로 결정하며 별도 승인 전 구현하지 않는다. |
+| 11 | **WP11 → WP12 → WP9 → WP10** (개정 25 현재) | WP11 완료, Solver 계산값 조회 문제와 solver/all 제외 유지. WP9 직접 경로에 응답 연결과 서버 측 완료 조회·비교를 추가했다. 실제 기능 시험 D-1, 자연어 자율 선택 시험 D-2 순으로 분리한다. WP10은 관찰된 업무 문제에 근거해 별도 승인 후 결정한다. |
 | 12 | v1.2.0 패키징·운영 반영 | 아래 §6 판정 통과 후 |
 | 13 | ~~WP12 (Bridge V8)~~ → 11번으로 이동(개정 19) | 이전 문구(이력): "WP11은 이미 WP9 전 완료해야 하며, WP12는 별도 후속" |
 | 14 | WP14 SDK PoC (별도 개발 복사본, **개정 10 착수**) | 250개 기준 Commit에서 분기. Mock 시험 후 CONDITIONAL GO, 실제 Client 검증과 별도 전환 결정 전 병합 금지 |
@@ -437,7 +438,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 
 ## 10. WP 진행 상태
 
-| WP | 상태 (2026-12-03 개정 23 기준, 모두 개발 복사본) |
+| WP | 상태 (2026-12-04 개정 25 기준, 모두 개발 복사본) |
 |---|---|
 | WP1-A | **구현 완료** (개발 복사본, 운영 미반영). 73/73 시험 통과. 결과: `STAR_MCP_v120_WP01_Diagnostics_Report.md` |
 | WP1-B | **부분 완료** — 실제 Copilot 격리 시험에서 Client `-32001` 및 Server Cancel 수신을 확인. 테스트 후 Permit·Request·Operation 0건, Lock 해제, 개발 Server 종료, 운영 Server·전역 및 사용자 MCP 설정 해시 일치. Client timeout 설정과 progress 연장은 미검증이며, **2026-11-25 운영 장애의 당시 원인은 미확정**. [결과보고서](./STAR_MCP_v120_WP01B_Timeout_Diagnosis_Report.md) |
@@ -449,8 +450,8 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 | WP7 | **개발 완료(Mock Bridge 기준)**, 운영 미반영. Commit `442b5f8`. 신규 29개(통합 22, 독립 core 7), 누적 250/250 OK/0. Tool은 31/32/33개이며 기존 Tool은 불변입니다(**개정 19:** WP12 추가로 현재 32/33/34). ~~**Request 결합 대형 출력(94행 초과) 완전 조회는 미해결로 WP11 필수**입니다. 실제 STAR 대형 출력 종단 검증은 미완료입니다.~~ **개정 19:** WP11 V8로 해결했습니다. 실제 생성 B-5 출력 369레코드를 실제 MCP Tool(harness)로 limit 200/50 전체 Pagination하여 원문과 일치했습니다. 실제 Copilot 경유 조회는 미수행입니다. [결과보고서](./STAR_MCP_v120_WP07_Pagination_Report.md) |
 | WP8 | 개발 완료(Mock·외부 컴파일 기준). 알려진 두 Getter 차단과 기존 Readback 정책 유지. 실제 구현 파일은 `star_readback_rules.py`(신규)·`star_setting_trials.py`·`macro_workflow.py`이며 초기 계획의 `side_effect_getters.json`은 사용하지 않음(§2 정정). WP12 Snapshot도 두 Getter를 사용하지 않음(정적 시험). [보고서](./STAR_MCP_v120_WP08_Readback_Safety_Report.md) |
 | WP4 | 개발 완료. JavaDoc/설치 JAR/적용 Classpath/실제 import 증빙 분리. 20개 실제 클래스 비교, 200건 legacy 응답 보존. WP8·경계 회귀 포함 누적 264/264 OK/0. [보고서](./STAR_MCP_v120_WP04_JavaAPI_Classpath_Report.md) |
-| WP9 | **실사용 개선 개발·회귀 완료, 실제 STAR end-to-end 미검증**. Commit `9d28c21`(구현 `bb385a7`, 보강 `dc5476f`, 최상위 `oneOf` Schema 호환성 수정 `9d28c21`). Snapshot 직접 경로와 속성 전환은 회귀 및 보존 C 비교 재생에서 확인했다. TEST D의 복합 설정은 성공했으나 WP9는 선택되지 않았다. [개선 보고서](./STAR_MCP_v120_WP9_Usability_Improvement_Report.md), [Benchmark 02](./STAR_MCP_v120_CAE_Usability_Benchmark_02.md) |
-| WP10 | **미착수**. 기존 Workflow lifecycle / `next_allowed_action` 계획은 유지하되, TEST D의 WP9 선택·완전 비교와 저장 질문 등 업무 문제를 근거로 실제 우선 범위를 검토하며 별도 사용자 승인 전 구현하지 않음 |
+| WP9 | **직접 경로 개발·회귀 완료, 실제 STAR 종단 미검증**. 개정 25에서 대상 속성 조회, 계약 준비·승인 입력 안내, 완료 조회와 Snapshot 평가를 연결했다. TEST D에서 WP9는 미사용이다. D-1 성공을 D-2 성과에 포함하지 않는다. [연결 보고서](./STAR_MCP_v120_WP9_Workflow_Integration_Report.md), [Benchmark 02](./STAR_MCP_v120_CAE_Usability_Benchmark_02.md) |
+| WP10 | **미착수**. D-1과 D-2에서 승인 후 대기·중단 처리나 반복 호출이 실제 병목으로 확인되면, 기존 증빙을 사용하는 다음 단계·중단 상태의 최소 표준화만 우선 검토한다. 별도 승인 전 구현하지 않는다. |
 | WP11 | **완료(개정 19)**. B-0~B-8(개정 17·18) 및 B-9 시험 STAR 종료 확인 PASS. 실제 JAR 컴파일·단계 A·실제 Copilot/GUI 대조·승인/거부/Timeout 안전성·Macro 2회 실행·Permit 소비·대형 Receipt·실제 MCP 전체 Pagination(harness)·결합·Lifecycle 합격. NOT_VERIFIED 유지. 수정된 출력 Tool의 실제 Copilot 사용은 미수행(필수 기준 아님). 2,000자 초과 단일행 미지원 유지. [최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md), [D-V8-05 수정](./STAR_MCP_v120_D_V8_05_Fix_Report.md), [단계 B](./STAR_MCP_v120_V8_StageB_EndToEnd_Report.md), [종단 계획](./STAR_MCP_v120_V8_EndToEnd_Test_Plan.md) |
 | WP21 / WP21-A | **WP21-A 개발 완료 및 실제 GUI Root 전달·digest 검증 완료**(개정 15 단계 A: 실제 GUI JVM이 `-jvmargs -Dstar.bridge.base` 수신, Python/Java digest 일치; 개정 16에서 완료로 갱신). 공백 경로 전달 불가(D-WP21-03), 한글 Root 미검증. **WP21 설치 시스템 연계는 미착수**(v1.3). [보고서](./STAR_MCP_v120_WP21A_BridgeRoot_Report.md), [연결 절차](./STAR_MCP_v120_V8_Connection_Preflight_Report.md) |
 | WP12 | 개발 Commit `491a5d4`: `snapshot_v1`, `star_get_settings_snapshot`, D-V8-04. 기존 live 검증 조건부 합격(5 scope COMPLETE; solver/all INCOMPLETE). D-WP12-01 수정 후 Benchmark에서 Solver 재조회가 여전히 CALL_FAILED였고 solver/all은 INCOMPLETE; WP9 지원 범위를 확대하지 않았다. Copilot 경유 조회는 A·C에서 관측했다. [Snapshot 보고서](./STAR_MCP_v120_WP12_Snapshot_Report.md), [수정 보고서](./STAR_MCP_v120_D_WP12_01_Fix_Report.md), [Benchmark](./STAR_MCP_v120_CAE_Usability_Benchmark_01.md) |
