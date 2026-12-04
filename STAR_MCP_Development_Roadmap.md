@@ -1,17 +1,20 @@
 # STAR-MCP 개발 로드맵 — v1.2 핵심 개선 / v1.3 범용 배포
 
 - 작성일: 2026-11-27
-- 현재 개정: **26 (2026-12-04)**. TEST D-1의 직접 WP9 경로는 승인 취소 후 별도 승인된 1회 재시도에서 실제 STAR 검증에 성공했다. 최초 성공과 D-2 자율 선택 성공은 아니다. Solver/all 제외, D-WP12-01 보류, WP10 미착수 및 PHASE 4 계획을 유지한다.
+- 현재 개정: **27 (2026-12-04)**. TEST D-1의 직접 WP9 경로는 승인 취소 후 별도 승인된 1회 재시도에서 실제 STAR 검증에 성공했다. 최초 성공과 D-2 자율 선택 성공은 아니다. TEST E/D-2는 안전한 목표 미확정으로 본 시험 미착수다. Solver/all 제외, D-WP12-01 보류, WP10 미착수 및 PHASE 4 계획을 유지한다.
 - 근거 문서: [STAR_MCP_v120_Technical_Review.md](./STAR_MCP_v120_Technical_Review.md) (아래 문제 ID I-xx는 이 문서 §9 기준)
 - 고정 전제: Python 3.14.3, MCP SDK 1.30.0, 전역 MCP Server 방식, Custom Agent 기본 미사용, 기존 승인·Permit 정책 유지(정책 변경 항목은 별도 사용자 결정 후 진행)
 - 개발 원칙:
   - 최우선 목표는 자연어로 실제 CAE 설정 업무를 정확하고 빠르게 수행하고 사용자 개입을 줄이는 것이다. 첫 시도 성공률·정확도·전체 시간·Tool 호출·승인과 추가 개입을 측정한다.
   - 실제 업무를 막거나 오설정을 유발하는 문제를 우선하고, 위험도에 비례해 검증하며 이미 완료된 실제 시험은 불필요하게 반복하지 않는다.
   - 기존 인간 승인·Permit·Source SHA·Session 보호를 유지한다. 기능 자체의 종단 시험과 LLM의 자율 선택 시험을 분리한다. WP10은 실제 시험에서 여전히 필요한 산출물이 확인돼야 범위를 확정한다.
+  - STAR 내부 조회·변경·검증은 MCP/Bridge/Java API와 필요한 승인된 동적 Macro로 수행한다. Computer Use는 시험 준비·정리, Chat, 허용된 승인 폼 및 사후 GUI 교차 검증으로 제한한다. GUI 결과를 MCP 성공으로 대체하지 않는다.
+  - 사용자가 명시적으로 위임한 격리 폐기용 시험에서만 목적·대상·전체 코드·범위를 확인해 정상 승인·거절 경로를 이용한다. 위임과 사용자 직접 조작을 구별하고 Client의 승인 정책과 사용자의 취소를 존중한다. 운영·범위 밖 작업 및 전역 정책 변경은 별도 승인한다. 불확실한 실행 재시도와 비활성 stop의 Macro 우회는 금지한다.
   - 모든 개발은 사용자가 지정한 격리 개발 복사본에서 진행합니다.
   - 운영 반영은 v1.1.2 때와 같은 절차를 따릅니다: 차이 확인 → 미해결 요청 0 확인 → 백업 → 반영 → SHA 확인 → 사용자가 VS Code 재시작 → 사후 검증.
   - Stable과 v1.1.2 DEV ZIP은 보존합니다.
 - 개정 이력:
+  - 2026-12-04 개정 27: [Benchmark 04](./STAR_MCP_v120_CAE_Usability_Benchmark_04.md). MCP 사전 조사에서 무차원 후보 세 개와 직접 참조를 확인했으나 안전한 목표와 파생 효과를 입증하지 못해 TEST E/D-2 본 시험은 시작하지 않았다. 설정 변경·WP9 자율 선택 성공으로 판정하지 않는다. 사용자 지침에 따라 STAR 내부 업무는 MCP로 수행하고 GUI는 별도 교차 검증에 한정한다. 기존 전체 회귀 369/369 인용, 코드 변경·재실행 없음.
   - 2026-12-04 개정 26: [Benchmark 03](./STAR_MCP_v120_CAE_Usability_Benchmark_03.md). 최초 승인 요청은 클라이언트 취소로 미실행; 사용자 승인으로 동일 Macro를 1회 재시도하고 명시적으로 위임받아 승인했다. 실행 전 계약·baseline, 실행 증빙 결합, 독립 Snapshot 및 7개 선언 속성 비교가 성공했고 사용자 GUI 확인도 일치했다. D-2 자율 선택은 미시험이다. 반복 precondition 및 API 탐색의 비용과 지원 범위 제외를 기록한다. TEST E 통합 후보는 실제 속성·의존성 확인과 별도 착수 승인이 필요하다.
   - 2026-12-04 개정 25: [WP9 업무 경로 연결 보고서](./STAR_MCP_v120_WP9_Workflow_Integration_Report.md). TEST D에서 서버가 Instructions와 도구 목록을 송신했으나 모델에 최종 전달된 목록과 지침은 미확인이다. 컴파일·baseline·제출 응답에 다음 입력을 연결하고, 대상 속성과 검증 요약을 서버에서 처리한다. 집중 36/36·전체 369/369 OK, 모두 종료 코드 0. TEST D-1은 직접 경로 명시 기능 시험, D-2는 이를 언급하지 않는 자연어 업무 시험이다. 둘 다 별도 착수 승인 전 실제 변경 금지.
   - 2026-12-04 개정 24: [Benchmark 02](./STAR_MCP_v120_CAE_Usability_Benchmark_02.md). 복합 Boundary 설정은 독립 Snapshot 및 사용자 GUI 값 일치. WP9 자율 선택과 자동 비교는 미수행이며 별도 harness 비교는 Copilot 성과가 아니다. 41 MCP 호출, API 탐색 14회, 저장 질문 1회, 승인 1회. WP10은 WP9 선택·완전 비교·불필요한 저장 질문 등의 실제 문제를 근거로 최소 범위를 검토하고 별도 승인 전 구현하지 않는다. 운영 확인 범위의 파일 SHA·Root 계수는 불변.
@@ -360,7 +363,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 | WP7 | 253줄 이상 출력을 도구만으로 끝까지 조회하고, offset 경계 테스트 통과. **개정 9:** Mock 기준으로 다음을 확인했습니다. Request 결합 사본(최대 94행)의 Pagination, 253행 원본의 참고용 전체 조회, 경계·필터·snapshot·동시성·보안 시험. **Request 결합 253행 이상 완전 조회는 V7 구조상 불가하여 WP11로 이관했습니다.** 실제 STAR 대형 출력 종단 검증은 미완료입니다. **개정 19:** V8에서 실제 생성된 B-5 출력(데이터 367행, 조회 레코드 369행)을 D-V8-05 수정 후 실제 MCP Tool로 limit 200/50 전체 조회했습니다. 같은 snapshot으로 원문과 일치했습니다(MCP harness 경유, 실제 Copilot 경유 아님) |
 | WP11 | 45개 Region과 300개를 넘는 Boundary를 페이지로 전부 조회, partial 의미 분리. **개정 9 추가:** Request 결합 Macro Receipt를 100행/64 KiB 상한 없이(또는 행 수·SHA를 기록해) 조회할 수 있어야 함(D-WP6-01 잔여) |
 | WP8 | 두 부작용 Getter가 Readback에서 차단되고 대체 API가 안내되며, 기존 정상 Readback은 통과 |
-| WP9 | 지원 범위의 선언 외 차이는 `UNDECLARED_CHANGE_DETECTED`, 증명 불가 속성은 INCONCLUSIVE 또는 구체적 거부로 통과하지 않음. 개정 23 합성 시험과 보존 TEST C 비교 재생은 실제 STAR 종단 시험이 아니다. 개정 24 TEST D에서도 WP9는 선택되지 않아 실제 종단 검증은 남았다. |
+| WP9 | 지원 범위의 선언 외 차이는 `UNDECLARED_CHANGE_DETECTED`, 증명 불가 속성은 INCONCLUSIVE 또는 구체적 거부로 통과하지 않음. 개정 23 합성 시험과 보존 TEST C 비교 재생은 실제 STAR 종단 시험이 아니다. 개정 24 TEST D에서는 WP9 미사용이었으나, 이후 D-1 직접 경로 기능 검증에 합격했다. D-2 자율 선택은 미시험이다. |
 | WP10 | 중단 Workflow에서 `next_allowed_action`이 정확하고, 폐기 시 모델을 변경하지 않음 |
 | WP13 | (정책 결정 후) 만료된 Permit을 Python·Java 모두 거부 |
 | WP14 | 별도 개발 복사본에서 계약 테스트 전부, 실제 종단 시험 전부, 동시 조회 중 승인 요청 경쟁 조건 테스트 통과 |
@@ -439,7 +442,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 
 ## 10. WP 진행 상태
 
-| WP | 상태 (2026-12-04 개정 25 기준, 모두 개발 복사본) |
+| WP | 상태 (2026-12-04 개정 27 기준, 모두 개발 복사본) |
 |---|---|
 | WP1-A | **구현 완료** (개발 복사본, 운영 미반영). 73/73 시험 통과. 결과: `STAR_MCP_v120_WP01_Diagnostics_Report.md` |
 | WP1-B | **부분 완료** — 실제 Copilot 격리 시험에서 Client `-32001` 및 Server Cancel 수신을 확인. 테스트 후 Permit·Request·Operation 0건, Lock 해제, 개발 Server 종료, 운영 Server·전역 및 사용자 MCP 설정 해시 일치. Client timeout 설정과 progress 연장은 미검증이며, **2026-11-25 운영 장애의 당시 원인은 미확정**. [결과보고서](./STAR_MCP_v120_WP01B_Timeout_Diagnosis_Report.md) |
@@ -451,7 +454,7 @@ WP23 ─▶ WP25, WP26 ;  WP24 ─▶ WP25
 | WP7 | **개발 완료(Mock Bridge 기준)**, 운영 미반영. Commit `442b5f8`. 신규 29개(통합 22, 독립 core 7), 누적 250/250 OK/0. Tool은 31/32/33개이며 기존 Tool은 불변입니다(**개정 19:** WP12 추가로 현재 32/33/34). ~~**Request 결합 대형 출력(94행 초과) 완전 조회는 미해결로 WP11 필수**입니다. 실제 STAR 대형 출력 종단 검증은 미완료입니다.~~ **개정 19:** WP11 V8로 해결했습니다. 실제 생성 B-5 출력 369레코드를 실제 MCP Tool(harness)로 limit 200/50 전체 Pagination하여 원문과 일치했습니다. 실제 Copilot 경유 조회는 미수행입니다. [결과보고서](./STAR_MCP_v120_WP07_Pagination_Report.md) |
 | WP8 | 개발 완료(Mock·외부 컴파일 기준). 알려진 두 Getter 차단과 기존 Readback 정책 유지. 실제 구현 파일은 `star_readback_rules.py`(신규)·`star_setting_trials.py`·`macro_workflow.py`이며 초기 계획의 `side_effect_getters.json`은 사용하지 않음(§2 정정). WP12 Snapshot도 두 Getter를 사용하지 않음(정적 시험). [보고서](./STAR_MCP_v120_WP08_Readback_Safety_Report.md) |
 | WP4 | 개발 완료. JavaDoc/설치 JAR/적용 Classpath/실제 import 증빙 분리. 20개 실제 클래스 비교, 200건 legacy 응답 보존. WP8·경계 회귀 포함 누적 264/264 OK/0. [보고서](./STAR_MCP_v120_WP04_JavaAPI_Classpath_Report.md) |
-| WP9 | **직접 경로 개발·회귀 완료, 실제 STAR 종단 미검증**. 개정 25에서 대상 속성 조회, 계약 준비·승인 입력 안내, 완료 조회와 Snapshot 평가를 연결했다. TEST D에서 WP9는 미사용이다. D-1 성공을 D-2 성과에 포함하지 않는다. [연결 보고서](./STAR_MCP_v120_WP9_Workflow_Integration_Report.md), [Benchmark 02](./STAR_MCP_v120_CAE_Usability_Benchmark_02.md) |
+| WP9 | **직접 경로 개발·회귀 완료, D-1 실제 STAR 기능 검증 합격**. 최초 승인 취소 후 별도 승인된 재시도에서 성공했다. TEST D에서 WP9는 미사용이며 D-2 자율 선택은 미시험이다. D-1 성공을 D-2 성과에 포함하지 않는다. [연결 보고서](./STAR_MCP_v120_WP9_Workflow_Integration_Report.md), [Benchmark 03](./STAR_MCP_v120_CAE_Usability_Benchmark_03.md), [Benchmark 04](./STAR_MCP_v120_CAE_Usability_Benchmark_04.md) |
 | WP10 | **미착수**. D-1과 D-2에서 승인 후 대기·중단 처리나 반복 호출이 실제 병목으로 확인되면, 기존 증빙을 사용하는 다음 단계·중단 상태의 최소 표준화만 우선 검토한다. 별도 승인 전 구현하지 않는다. |
 | WP11 | **완료(개정 19)**. B-0~B-8(개정 17·18) 및 B-9 시험 STAR 종료 확인 PASS. 실제 JAR 컴파일·단계 A·실제 Copilot/GUI 대조·승인/거부/Timeout 안전성·Macro 2회 실행·Permit 소비·대형 Receipt·실제 MCP 전체 Pagination(harness)·결합·Lifecycle 합격. NOT_VERIFIED 유지. 수정된 출력 Tool의 실제 Copilot 사용은 미수행(필수 기준 아님). 2,000자 초과 단일행 미지원 유지. [최종 보고서](./STAR_MCP_v120_WP11_Final_Report.md), [D-V8-05 수정](./STAR_MCP_v120_D_V8_05_Fix_Report.md), [단계 B](./STAR_MCP_v120_V8_StageB_EndToEnd_Report.md), [종단 계획](./STAR_MCP_v120_V8_EndToEnd_Test_Plan.md) |
 | WP21 / WP21-A | **WP21-A 개발 완료 및 실제 GUI Root 전달·digest 검증 완료**(개정 15 단계 A: 실제 GUI JVM이 `-jvmargs -Dstar.bridge.base` 수신, Python/Java digest 일치; 개정 16에서 완료로 갱신). 공백 경로 전달 불가(D-WP21-03), 한글 Root 미검증. **WP21 설치 시스템 연계는 미착수**(v1.3). [보고서](./STAR_MCP_v120_WP21A_BridgeRoot_Report.md), [연결 절차](./STAR_MCP_v120_V8_Connection_Preflight_Report.md) |

@@ -1,5 +1,5 @@
-TEST D-1: 최초 승인 취소 후, 별도 승인된 1회 재시도에서 WP9 직접 검증 합격. D-2 자율 선택은 미시험입니다.
-Benchmark 03 보고서
-개발 Commit: e96f074 · 공개 Commit/Remote HEAD: a0b95a3 · Push 성공
-다음 시험: TEST E와 D-2 통합을 검토하되, 대상 속성 지원 확인과 별도 착수 승인이 필요합니다.
-임시 worktree 정리 명령은 권한 오류를 반환했지만, 이후 경로와 등록이 모두 제거된 것을 확인했습니다.
+TEST E/D-2 미착수: 후보의 물리적 안전성과 파생 효과를 입증하지 못했습니다.
+Benchmark 04 보고서
+개발 Commit 426382a, 공개 Commit 및 Remote HEAD a75cb98. Push 성공.
+시험 MCP는 중지했습니다. 시험 STAR는 아직 실행 중입니다. 비활성화된 stop 기능을 Macro로 우회하지 않았습니다.
+다음 단계: MCP로 안전한 Parameter와 허용 범위를 확인한 뒤 시험을 진행합니다.
